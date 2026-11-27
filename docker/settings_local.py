@@ -29,7 +29,15 @@ DRF_NUM_PROXIES = 0
 # Extends the service's dict (this file is star-imported into main.settings); anon/user keep DRF's defaults.
 REST_FRAMEWORK = {
     **sys.modules["main.settings"].REST_FRAMEWORK,
-    "DEFAULT_THROTTLE_RATES": {"anon": None, "user": None, "accounts_login_ip": "1000/min"},
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": None,
+        "user": None,
+        "accounts_login_ip": "1000/min",
+        # One storefront e2e run signs up about six accounts from one address: the default 10 an hour fails the
+        # second run of the hour.
+        "accounts_signup_ip": "200/hour",
+        "accounts_password_reset_ip": "200/hour",
+    },
 }
 ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="localhost,127.0.0.1,service", cast=Csv())
 

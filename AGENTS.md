@@ -73,7 +73,7 @@ No application code lives here — compose + Makefile + Dockerfile only.
 | Gate | Expected | Takes |
 |---|---|---|
 | `make seed` | `SEED OK` | ~8-15 min |
-| `make bdd` (dev mode, fresh seed, `make mail`, toolbox up) | 1390 passed / 0 failed / 16 skipped, gate in `enforce` (re-measured 2026-11-16 with the CRM round of 2026-11-16 mounted: history, import column mapping, no AI CRM / prospecting; one fresh seed; SA-6 of `@stock-alerts` can fail when the beat fires mid-scenario, see Gotchas) | ~7 min |
+| `make bdd` (dev mode, fresh seed, `make mail`, toolbox up) | 1400 passed / 0 failed / 16 skipped, gate in `enforce` (re-measured 2026-11-27 with the cookie banner scenarios, `@cookie-banner`; one fresh seed; SA-6 of `@stock-alerts` can fail when the beat fires mid-scenario, see Gotchas) | ~7 min |
 | `make bdd TAGS=@crm` (dev mode, fresh seed, `make mail`) | 72 passed / 0 failed / 1 skipped (`@blocked-by-module`), twice in a row on one database (re-measured 2026-11-14) | ~2 min first, ~1 min after |
 | `make bdd TAGS=@order-mail` (dev mode, fresh seed, `make mail`) | 12 passed, twice in a row on one database (measured 2026-11-12); the first run after a seed waits up to a minute per e-mail while the worker drains the seed's tasks | ~1.5 min first, ~15 s after |
 | `make bdd TAGS=@stock-alerts` (dev mode, fresh seed, `make mail`) | 11 passed, twice in a row on one database (measured 2026-11-12) | ~3 min |
@@ -187,6 +187,13 @@ Zeno is the harness — most bugs found here are fixed elsewhere:
   no role), password `<username>123` (dev defaults), and imports the legacy fixture API keys as access tokens
   (`access_import_legacy_keys --report`, then `--check`). `norole` is role-less only on a seeded DB — migration 0002
   grants Manager to staff that exist at migrate time.
+- The storefront is built with two country profiles (`docker/Dockerfile.pwa`): `default` (no prefix, en or pl by the
+  `lg` cookie) and `pl` (addresses under `/pl/`, Polish, PLN), so the Polish pages have addresses of their own with
+  hreflang and sitemap entries. A storefront unit or e2e test that names another profile (`uk`) does not hold here.
+- The same `AGREEMENTS_API_KEY` is baked as the storefront's agreements key (`API_AGREEMENTS_KEY`): without it the
+  agreements a guest accepts at checkout and at registration are not recorded.
+- Sign-ups and password resets are throttled at 200 an hour per address here (`docker/settings_local.py`; the service
+  default is 10): one storefront e2e run signs up about six accounts.
 - The storefront's newsletter key is `AGREEMENTS_API_KEY` (`.env`, default in `docker-compose.yml`): `migrate` imports
   it as an `agreements.subscribe` token and `make pwa` bakes it into the storefront. A changed value needs the service
   recreated (`make dev` or `make up`), `make migrate` and `make pwa`; the old token stays until it is revoked.
