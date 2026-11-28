@@ -78,6 +78,10 @@ SUPPLIER_BLOCK_PRIVATE_HOSTS = False
 # Same escape hatch for django_atlas source feeds (its own url_guard).
 ATLAS_BLOCK_PRIVATE_HOSTS = False
 
+# Storefront search forgives typos (pg_trgm). The threshold is the module default, written out.
+MATRIX_FUZZY_SEARCH = True
+MATRIX_FUZZY_SEARCH_THRESHOLD = 0.35
+
 # Lookup module (django_lookup): image embeddings from the in-network `embed` container
 # (make embed). Model/dim mirror .env — the HalfVectorField dimension must match EMBED_DIM.
 #
@@ -118,26 +122,30 @@ if _enabled("django_enrichment", "django_pim"):
 if _enabled("django_enrichment", "django_contentdb"):
     ENRICHMENT_ADAPTERS["contentdb"] = "django_contentdb.services.enrichment_adapter"
 
+# The Słoik demo carries 18 months of simulated history: price history and pricefighter decisions outlive the default.
+PRICE_HISTORY_RETENTION_DAYS = 730
+PRICEFIGHTER_DECISION_RETENTION_DAYS = 730
+
 # Leads platform — mail goes to the in-network GreenMail sandbox (make mail), never out.
 # django_email resolves SMTP per channel; the global EMAIL_HOST is the fallback for every sender except
 # django_communicator, which sends nothing without the channel's entry (`communicator.smtp` check).
-# The programme's channel idx is `default-europe` everywhere.
+# ZENO_CHANNELS: the channel idxs the harness configures per channel, Emporium's and the Słoik Chwil ones.
+ZENO_CHANNELS = ("default-europe", "sloik-pl", "sloik-eu", "sloik-firmy", "sloik-bdd")
 EMAIL_HOST = "greenmail"
 EMAIL_PORT = 3025
 DEFAULT_FROM_EMAIL = "zeno@greenmail.test"
-# OUTREACH_SMTP_* in .env point the channel at a real server (a "sandbox canary": the channel stays in sandbox
+# OUTREACH_SMTP_* in .env point every channel at a real server (a "sandbox canary": the channels stay in sandbox
 # mode, so every mail still goes to its sandbox mailbox). Unset = GreenMail, the BDD baseline.
-EMAIL_SMTP_CONFIGURATION_CHANNELS = {
-    "default-europe": {
-        "EMAIL_HOST": config("OUTREACH_SMTP_HOST", default="greenmail"),
-        "EMAIL_PORT": config("OUTREACH_SMTP_PORT", default=3025, cast=int),
-        "EMAIL_HOST_USER": config("OUTREACH_SMTP_USER", default="sandbox"),
-        "EMAIL_HOST_PASSWORD": config("OUTREACH_SMTP_PASSWORD", default="sandbox"),
-        "EMAIL_USE_SSL": config("OUTREACH_SMTP_USE_SSL", default=False, cast=bool),
-        "EMAIL_USE_TLS": config("OUTREACH_SMTP_USE_TLS", default=False, cast=bool),
-        "DEFAULT_FROM_EMAIL": config("OUTREACH_SMTP_FROM", default="outreach@greenmail.test"),
-    }
+_OUTREACH_SMTP = {
+    "EMAIL_HOST": config("OUTREACH_SMTP_HOST", default="greenmail"),
+    "EMAIL_PORT": config("OUTREACH_SMTP_PORT", default=3025, cast=int),
+    "EMAIL_HOST_USER": config("OUTREACH_SMTP_USER", default="sandbox"),
+    "EMAIL_HOST_PASSWORD": config("OUTREACH_SMTP_PASSWORD", default="sandbox"),
+    "EMAIL_USE_SSL": config("OUTREACH_SMTP_USE_SSL", default=False, cast=bool),
+    "EMAIL_USE_TLS": config("OUTREACH_SMTP_USE_TLS", default=False, cast=bool),
+    "DEFAULT_FROM_EMAIL": config("OUTREACH_SMTP_FROM", default="outreach@greenmail.test"),
 }
+EMAIL_SMTP_CONFIGURATION_CHANNELS = {channel: dict(_OUTREACH_SMTP) for channel in ZENO_CHANNELS}
 
 
 class GreenMailBackend(_SmtpBackend):
@@ -157,7 +165,7 @@ EMAIL_BACKEND = "main.settings_local.GreenMailBackend"
 # A real server shares that entry with EVERY module on the channel (notifications, contact forms, accounts,
 # checkout …) — the communicator's sandbox mode alone would not stop them. So with a real host, every recipient of
 # every mail is rewritten to ZENO_MAIL_REDIRECT_TO at the transport; without it the service refuses to boot.
-if EMAIL_SMTP_CONFIGURATION_CHANNELS["default-europe"]["EMAIL_HOST"] != "greenmail":
+if _OUTREACH_SMTP["EMAIL_HOST"] != "greenmail":
     from django.core.exceptions import ImproperlyConfigured
 
     ZENO_MAIL_REDIRECT_TO = config("ZENO_MAIL_REDIRECT_TO", default="")
@@ -300,8 +308,12 @@ EMAIL_MEDIA_BASE_URL = config("EMAIL_MEDIA_BASE_URL", default="http://localhost:
 # Back-in-stock alerts (django_stock_alerts): the e-mail links point at the storefront. The zeno storefront serves the
 # default profile only, whose addresses carry no country segment, so the templates leave {country} out.
 if _enabled("django_stock_alerts"):
-    STOCK_ALERTS_PRODUCT_URL = {"default-europe": f"{STOREFRONT_BASE_URL}/product/{{url_key}}?variant={{sku}}"}
-    STOCK_ALERTS_CANCEL_URL = {"default-europe": f"{STOREFRONT_BASE_URL}/stock-alert/cancel?token={{token}}"}
+    STOCK_ALERTS_PRODUCT_URL = {
+        channel: f"{STOREFRONT_BASE_URL}/product/{{url_key}}?variant={{sku}}" for channel in ZENO_CHANNELS
+    }
+    STOCK_ALERTS_CANCEL_URL = {
+        channel: f"{STOREFRONT_BASE_URL}/stock-alert/cancel?token={{token}}" for channel in ZENO_CHANNELS
+    }
     # Two people per available piece and wave: a wave is testable with three requests and one piece.
     STOCK_ALERTS_WAVE_FACTOR = 2
     # The key a storefront sends to stock-alerts/v2/<channel>/subscriptions/ (zeno dev-only value; compose passes it to

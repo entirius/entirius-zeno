@@ -19,6 +19,8 @@
 #   KEEP              1 = leave the stack running (0)
 #   BUILD_ARGS        build flags of the first setup ("--no-cache --pull": a cold build)
 #   RECIPE            recipe of the isolated stack (recipes/<name>/), written to its .env; unset = shop
+#   TEST_PACKAGE      test package of the isolated stack (entirius-test-package-1), a directory under repos/tests/,
+#                     written to its .env
 #   TESTS_FROM        github = setup clones the test package (default); local = this tree's clone of it, at its
 #                     current branch with its uncommitted work
 #   BDD               1 = `make bdd` after the checks, with the real PATH (0); its verdict never fails the run
@@ -42,13 +44,14 @@ OUT=$(abspath "${OUT:-todo/docs-launch/memo/stranger-run.json}")
 KEEP=${KEEP:-0}
 BUILD_ARGS=${BUILD_ARGS---no-cache --pull}
 RECIPE=${RECIPE:-}
+TEST_PACKAGE=${TEST_PACKAGE:-entirius-test-package-1}
 TESTS_FROM=${TESTS_FROM:-github}
 BDD=${BDD:-0}
 SERVICE_ONLY=${SERVICE_ONLY:-1}
 CHECKOUT=$WORK/entirius-zeno
 LOGS=$WORK/logs
 STEPS_FILE=$WORK/steps.tsv
-TESTS_CLONE=repos/tests/entirius-test-package-emporium
+TESTS_CLONE=repos/tests/$TEST_PACKAGE
 BARE_PORT=8900
 PROFILES=(--profile infra --profile service --profile pwa --profile cms)
 STRANGER_ENV=()
@@ -129,6 +132,7 @@ do_clone() { # leftovers of an earlier run first; the .env, recipe included, is 
   if [[ $DIRTY == true ]]; then copy_dirty "$ROOT" "$CHECKOUT"; fi
   in_checkout ZENO_STACK="$STACK" ZENO_PORT_OFFSET="$OFFSET" RECIPE="$RECIPE" make init
   if [[ -n ${STRANGER_SERVICE_BRANCH:-} ]]; then echo "SERVICE_BRANCH=$STRANGER_SERVICE_BRANCH" >>"$CHECKOUT/.env"; fi
+  if [[ $(env_value TEST_PACKAGE "$CHECKOUT/.env") != "$TEST_PACKAGE" ]]; then echo "TEST_PACKAGE=$TEST_PACKAGE" >>"$CHECKOUT/.env"; fi
   isolated
 }
 
@@ -281,7 +285,7 @@ do_versions() { # what the run actually built: the clones baked into the images,
     size=$(docker image ls --format '{{.Size}}' "$PROJECT-${pair##*:}" | head -1)
     fact "versions.images.${pair%%:*}" "$size"
   done
-  git_version test_package git -C "$CHECKOUT/repos/tests/entirius-test-package-emporium"
+  git_version test_package git -C "$CHECKOUT/$TESTS_CLONE"
 }
 
 do_rerun() { # the documented update path: pull, then setup again on warm caches, without reseeding
@@ -395,6 +399,7 @@ run_facts() { # fixed keys first: a run that fails early still writes every one 
   fact isolation.ssh disabled
   fact isolation.build_args "$BUILD_ARGS"
   fact isolation.recipe "$RECIPE"
+  fact isolation.test_package "$TEST_PACKAGE"
   fact isolation.tests_from "$TESTS_FROM"
   fact_json service_only.port "$BARE_PORT"
 }
