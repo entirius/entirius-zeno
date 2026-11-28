@@ -7,7 +7,9 @@ set -euo pipefail
 ZENO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 W=$ZENO/repos/pwa/entirius-pwa-cms-hotfix
 PORT=${HOTFIX_PORT:-8183}
-export VUE_APP_API_URL=http://localhost:8100 VUE_APP_CHANNEL=default-europe VUE_APP_PANELS=pages,pim,points VUE_APP_LANG=EN
+# The channels of the zeno CMS (docker-compose.yml `cms`): PWA_CHANNEL and CMS_LEADS_CHANNEL, the same defaults.
+export VUE_APP_API_URL=http://localhost:8100 VUE_APP_CHANNEL=${PWA_CHANNEL:-sloik-pl} \
+  VUE_APP_LEADS_CHANNEL=${CMS_LEADS_CHANNEL:-sloik-eu} VUE_APP_PANELS=pages,pim,points VUE_APP_LANG=EN
 
 serve() { cd "$W" && exec npm run serve -- --port "$PORT"; }
 
@@ -32,4 +34,4 @@ for _ in $(seq 1 90); do
   sleep 2
 done
 CMS_BASE_URL=http://localhost:$PORT VOLKANOS_API_BASE=http://localhost:8100 VUE_APP_USERNAME=admin VUE_APP_PASSWORD=admin123 \
-  VUE_APP_CHANNEL=default-europe npx playwright test "${specs[@]}"
+  npx playwright test "${specs[@]}"

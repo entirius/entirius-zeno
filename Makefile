@@ -1,4 +1,4 @@
-.PHONY: resume hotfix-agent hotfix-once hotfix-status hotfix-stop cms-dev-s2 setup mail mail-look mail-check toolbox-check e2e-funnel e2e-accept lookup-eval runner-init runner-once runner-loop runner-status runner-stop runner-test runner-dry help init clone clone-repos clone-tests clone-docs refresh-repos build up up-infra dev link embed module-test down logs status shell health urls migrate test smoke seed bdd e2e pwa cms cms-dev frontends docs docs-alt docs-screens www check clean stranger-run schema schema-settings schema-admin schema-storefront schema-check recipe-check recipe-probe pr-inventory
+.PHONY: dataset-role resume hotfix-agent hotfix-once hotfix-status hotfix-stop cms-dev-s2 setup mail mail-look mail-check toolbox-check e2e-funnel e2e-accept lookup-eval runner-init runner-once runner-loop runner-status runner-stop runner-test runner-dry help init clone clone-repos clone-tests clone-docs refresh-repos build up up-infra dev link embed module-test down logs status shell health urls migrate test smoke seed bdd e2e pwa cms cms-dev frontends docs docs-alt docs-screens www check clean stranger-run schema schema-settings schema-admin schema-storefront schema-check recipe-check recipe-probe pr-inventory
 .DEFAULT_GOAL := help
 
 -include .env
@@ -328,6 +328,12 @@ seed:  ## Seed the service with the selected test package (fixtures + full impor
 	$(if $(SIMULATE),SIMULATE=$(SIMULATE)) \
 	bash $(TESTS_PATH)/$(TEST_PACKAGE)/scripts/seed.sh
 
+# The package's own reader (entirius_tests.dataset, stdlib only) over PACKAGE_LAYERS; a list role is comma-joined.
+dataset-role:  ## Print one dataset role of the selected test package (ROLE=bdd_channel), for scripts that name a channel
+	@python3 -c 'import sys; sys.path.insert(0, sys.argv[1] + "/src"); from entirius_tests.dataset import load_dataset; \
+		v = load_dataset(sys.argv[1] + "/package")[sys.argv[2]]; print(",".join(v) if isinstance(v, list) else v)' \
+		$(TESTS_PATH)/$(TEST_PACKAGE) $(ROLE)
+
 # -@spec-first: scenarios ahead of their module; -@blocked-by-module: known module gaps (registry)
 bdd:  ## Run the BDD suite of the selected test package against the running service (TAGS=@tag optional)
 	@API_BASE_URL=http://localhost:$${SERVICE_PORT:-8100} \
@@ -360,7 +366,7 @@ mail-look:  ## Copy the newest GreenMail messages into Mailpit and print its URL
 # Samples of every email type first, and only their mailbox is checked, so the result never depends on what BDD left.
 # MAIL_CHECK_SEND=0 skips the samples and checks the newest messages of every mailbox instead.
 mail-check:  ## Every email type to GreenMail, mail-look, Mailpit HTML check: red on an unsupported feature not allowlisted (MAIL_CHECK_SUBJECT)
-	@[ "$(MAIL_CHECK_SEND)" = "0" ] || $(COMPOSE) $(PROFILES) exec -T -e MAIL_CHECK_CHANNEL=$${PWA_CHANNEL:-default-europe} \
+	@[ "$(MAIL_CHECK_SEND)" = "0" ] || $(COMPOSE) $(PROFILES) exec -T -e MAIL_CHECK_CHANNEL=$${PWA_CHANNEL:-sloik-pl} \
 		service python manage.py shell < scripts/mail-check-send.py
 	@$(MAIL_LOOK) --check --subject "$(MAIL_CHECK_SUBJECT)" \
 		$(if $(filter 0,$(MAIL_CHECK_SEND)),,--user mail-check@greenmail.test)

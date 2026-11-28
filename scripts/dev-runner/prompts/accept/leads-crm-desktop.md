@@ -1,6 +1,6 @@
 ## Scenario — CRM: a salesperson's day (CRM panel, flows 1–8), desktop
 
-Channel `default-europe` is in sandbox mode and every mail lands in the local mail sandbox (GreenMail, URL in the
+The channel of the run context is in sandbox mode and every mail lands in the local mail sandbox (GreenMail, URL in the
 run context); nothing leaves the machine. The AI toolbox serves only `fake` models: draft and reply texts are
 placeholders; judge the flow and the presentation, never the wording quality of a generated mail. Data comes from a
 fresh seed plus one run of the CRM test suite and one earlier acceptance session (administration): companies with owners, tasks, drafts to approve, replies of every

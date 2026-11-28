@@ -95,7 +95,8 @@ services:
       - "${CMS_S2_PORT:-8181}:8080"
     environment:
       VUE_APP_API_URL: http://localhost:${SERVICE_PORT:-8100}
-      VUE_APP_CHANNEL: ${PWA_CHANNEL:-default-europe}
+      VUE_APP_CHANNEL: ${PWA_CHANNEL:-sloik-pl}
+      VUE_APP_LEADS_CHANNEL: ${CMS_LEADS_CHANNEL:-sloik-eu}
       VUE_APP_PANELS: pages,pim,points
       VUE_APP_LANG: EN
     volumes:

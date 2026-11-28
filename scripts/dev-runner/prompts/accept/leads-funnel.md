@@ -1,6 +1,6 @@
 ## Scenario — leads funnel, steps 1–7 (test-strategy §5)
 
-Log in to the admin CMS with the credentials below. Channel `default-europe` is in sandbox mode; nothing
+Log in to the admin CMS with the credentials below. The channel of the run context is in sandbox mode; nothing
 leaves the machine. Before this session the harness put one fresh draft for the company in "Setup" into the
 review queue; that company already has a replied thread from `make e2e-funnel` (run it first on a fresh seed).
 

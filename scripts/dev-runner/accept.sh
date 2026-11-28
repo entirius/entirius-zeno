@@ -16,10 +16,13 @@ RUNNER_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 source "$RUNNER_DIR/lib.sh"
 PLANS_DIR=${PLANS_DIR:-todo/leads-platform/dev-plans} load_env
 API=http://localhost:$(sed -n 's/^SERVICE_PORT=//p' "$ZENO_ROOT/.env" 2>/dev/null | tail -1 | grep . || echo 8100)
-CHANNEL=default-europe
 ACCEPT_DOMAIN=example-shop-5.test
 ACCEPT=${ACCEPT:-leads-funnel}
 ACCEPT_PROMPT=$RUNNER_DIR/prompts/accept/$ACCEPT.md
+# The CRM data lives on the suite channel of the selected test package (dataset role bdd_channel); a package without
+# dataset roles (Emporium) needs CHANNEL=<idx>.
+CHANNEL=${CHANNEL:-$(make -s --no-print-directory -C "$ZENO_ROOT" dataset-role ROLE=bdd_channel 2>/dev/null || true)}
+[[ -n $CHANNEL ]] || die "no bdd_channel role in the selected test package: set CHANNEL=<channel idx>"
 
 env_value() { # key default → value from the zeno .env (never sourced: it is not ours to execute)
   local v; v=$(sed -n "s/^$1=//p" "$ZENO_ROOT/.env" 2>/dev/null | tail -1)
@@ -52,6 +55,7 @@ build_accept_prompt() { # run-dir company → stdout
   cat "$RUNNER_DIR/roles/ux-tester.md"
   printf '\n'; cat "$ACCEPT_PROMPT"
   printf '\n---\n## Run context\n- Scenario: %s\n- Run directory (report + screenshots): %s\n- Zeno root: %s\n- Setup: %s\n' "$ACCEPT" "$1" "$ZENO_ROOT" "$2"
+  printf -- '- Channel: %s\n' "$CHANNEL"
   printf -- '- CMS login: %s / %s\n' "$(env_value ADMIN_USERNAME admin)" "$(env_value ADMIN_PASSWORD admin123)"
   untrusted "URLs (make urls)" "$(make -s -C "$ZENO_ROOT" urls 2>&1)"
   # shellcheck disable=SC2016

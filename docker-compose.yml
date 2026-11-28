@@ -141,8 +141,14 @@ services:
         # on the host), so it has to be the host one — the container forwards that
         # port to the service (Dockerfile.pwa CMD).
         api_base_url: http://localhost:${SERVICE_PORT:-8100}
-        channel: ${PWA_CHANNEL:-default-europe}
-        checkout_key: ${CHECKOUT_API_KEY:-entirius-docker-checkout-dev-key-2026}
+        channel: ${PWA_CHANNEL:-sloik-pl}
+        checkout_key: ${CHECKOUT_API_KEY:-sloik-checkout-sloik-pl-dev-key}
+        # Lists are comma-separated (split in Dockerfile.pwa).
+        languages: ${PWA_LANGUAGES:-pl,en}
+        default_language: ${PWA_DEFAULT_LANGUAGE:-pl}
+        currencies: ${PWA_CURRENCIES:-pln}
+        default_currency: ${PWA_DEFAULT_CURRENCY:-pln}
+        menu_url_keys: ${PWA_MENU_URL_KEYS:-nastroje,okazje,pory-roku,kolekcje,zestawy,na-zamowienie,akcesoria,chwile-z-odzysku}
         newsletter_key: ${AGREEMENTS_API_KEY:-zeno-dev-only-newsletter-subscribe-key}
         stock_alerts_key: ${STOCK_ALERTS_API_KEY:-zeno-dev-only-stock-alerts-subscribe-key}
     profiles: [pwa]
@@ -165,7 +171,9 @@ services:
     environment:
       # SPA — the browser talks to the service host port directly.
       VUE_APP_API_URL: http://localhost:${SERVICE_PORT:-8100}
-      VUE_APP_CHANNEL: ${PWA_CHANNEL:-default-europe}
+      VUE_APP_CHANNEL: ${PWA_CHANNEL:-sloik-pl}
+      # The leads, communicator, siteintel, notifications and todo calls: the channel of the CRM data.
+      VUE_APP_LEADS_CHANNEL: ${CMS_LEADS_CHANNEL:-sloik-eu}
       VUE_APP_PANELS: pages,pim,points
       VUE_APP_LANG: EN
     networks:
