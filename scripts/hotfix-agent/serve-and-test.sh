@@ -8,8 +8,10 @@ ZENO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 W=$ZENO/repos/pwa/entirius-pwa-cms-hotfix
 PORT=${HOTFIX_PORT:-8183}
 # The channels of the zeno CMS (docker-compose.yml `cms`): PWA_CHANNEL and CMS_LEADS_CHANNEL, the same defaults.
+# The CMS repo's own Playwright suite therefore sees the shop channel sloik-pl and the demo CRM sloik-firmy; the
+# suite's CRM data (sloik-eu) is not visible to it unless CMS_LEADS_CHANNEL=sloik-eu is exported.
 export VUE_APP_API_URL=http://localhost:8100 VUE_APP_CHANNEL=${PWA_CHANNEL:-sloik-pl} \
-  VUE_APP_LEADS_CHANNEL=${CMS_LEADS_CHANNEL:-sloik-eu} VUE_APP_PANELS=pages,pim,points VUE_APP_LANG=EN
+  VUE_APP_LEADS_CHANNEL=${CMS_LEADS_CHANNEL:-sloik-firmy} VUE_APP_PANELS=pages,pim,points VUE_APP_LANG=EN
 
 serve() { cd "$W" && exec npm run serve -- --port "$PORT"; }
 

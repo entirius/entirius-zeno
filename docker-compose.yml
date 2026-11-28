@@ -173,7 +173,7 @@ services:
       VUE_APP_API_URL: http://localhost:${SERVICE_PORT:-8100}
       VUE_APP_CHANNEL: ${PWA_CHANNEL:-sloik-pl}
       # The leads, communicator, siteintel, notifications and todo calls: the channel of the CRM data.
-      VUE_APP_LEADS_CHANNEL: ${CMS_LEADS_CHANNEL:-sloik-eu}
+      VUE_APP_LEADS_CHANNEL: ${CMS_LEADS_CHANNEL:-sloik-firmy}
       VUE_APP_PANELS: pages,pim,points
       VUE_APP_LANG: EN
     networks:
