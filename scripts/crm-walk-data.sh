@@ -5,7 +5,7 @@
 #
 #   scripts/crm-walk-data.sh            # seed + @crm + tasks + send window
 #   SEED=0 scripts/crm-walk-data.sh     # keep the database: tasks and send window only
-#   CHANNEL=<idx> scripts/crm-walk-data.sh   # a package without dataset roles (Emporium: default-europe)
+#   CHANNEL=<idx> scripts/crm-walk-data.sh   # a package without dataset roles
 set -uo pipefail
 cd "$(dirname "$0")/.."
 PORT=$(grep -E "^SERVICE_PORT=" .env 2>/dev/null | tail -1 | cut -d= -f2)

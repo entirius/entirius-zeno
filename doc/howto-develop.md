@@ -96,10 +96,11 @@ make cms-dev     # the CMS from repos/pwa/entirius-pwa-cms, hot reload
 
 `make pwa` and `make cms` build straight from their GitHub repos (`entirius-pwa-storefront`,
 `entirius-pwa-cms`); `make cms-dev` mounts the local CMS clone instead.
-They serve `PWA_CHANNEL` (the storefront sells it, the CMS edits it) and talk to the
-service on `SERVICE_PORT`. The storefront takes no runtime configuration: its `_CONFIG/`
-JSON is written from `.env` values at image build, so a changed port or channel needs
-`make pwa` again. `BUILD_ARGS="--no-cache --pull"` on `make build`, `make pwa` or `make cms`
+They serve `PWA_CHANNEL` (`sloik-pl`: the storefront sells it, the CMS edits it) and talk to the
+service on `SERVICE_PORT`. The CRM panels of the CMS (leads, communicator, siteintel, notifications, todo) follow
+`CMS_LEADS_CHANNEL` (`sloik-eu`), where the test package keeps its CRM data. The storefront takes no runtime
+configuration: its `_CONFIG/` JSON is written from `.env` values at image build, so a changed port, `PWA_CHANNEL`,
+`CHECKOUT_API_KEY` or `PWA_*` value needs `make pwa` again. `BUILD_ARGS="--no-cache --pull"` on `make build`, `make pwa` or `make cms`
 forces a cold build.
 
 ## Directory layout
@@ -121,7 +122,7 @@ entirius-zeno/
     ├── py/                  # entirius-py-* modules
     ├── django/              # entirius-django-* modules
     ├── services/            # entirius-service-* services
-    ├── tests/               # entirius-test-package-* test packages
+    ├── tests/               # test packages (TEST_PACKAGE: entirius-test-package-1)
     └── pwa/                 # entirius-pwa-* frontends
 ```
 
@@ -149,10 +150,11 @@ entirius-zeno/
 | `make dashboard` | Regenerate the Zeno Suite dashboard (live stack: ports, editable vs baked packages) |
 | `make pwa` / `make cms` / `make frontends` | Start the storefront, the admin CMS, or both (built from GitHub) |
 | `make mail` | Start the GreenMail mail sandbox and wait until it is ready |
-| `make clone-tests` | Clone the Emporium test package (data + BDD) into `repos/tests/` |
-| `make seed` | Seed the service with the Emporium test package (fixtures + import pipeline) |
-| `make bdd` | Run the BDD suite against the running service (`TAGS=@tag` optional) |
-| `make e2e` | Run Playwright e2e (storefront + CMS) against the running frontends |
+| `make clone-tests` | Clone the selected test package (`TEST_PACKAGE`; data + BDD, private repository) into `repos/tests/` |
+| `make seed` | Seed the service with the selected test package (fixtures + import pipeline); `DEMO_ONLY=1`, `PACKAGE_LAYERS=<list>`, `SIMULATE=1` |
+| `make dataset-role ROLE=<role>` | Print one dataset role of the selected package (`ROLE=bdd_channel`) |
+| `make bdd` | Run the BDD suite of the selected package against the running service (`TAGS=@tag` optional; `TAGS=-@oneshot` = the re-runnable part) |
+| `make e2e` | Run the package's Playwright e2e (storefront + CMS) against the running frontends |
 | `make clean` | Remove containers and volumes |
 
 ## Configuration (.env)
@@ -164,7 +166,12 @@ entirius-zeno/
 | `SERVICE_PORT` | `8100` | Host port for the service |
 | `POSTGRES_*`, `REDIS_PORT`, `RABBITMQ_*` | dev defaults, ports +100 | Infrastructure credentials and host ports |
 | `PWA_PORT` / `CMS_PORT` / `DASHBOARD_PORT` | `3100` / `8180` / `8200` | Host ports for storefront, CMS, Zeno Suite |
-| `PWA_CHANNEL` | `default-europe` | Channel the storefront serves and the CMS edits (Emporium seeds it) |
+| `TEST_PACKAGE` | `entirius-test-package-1` | Directory under `repos/tests/` that `seed`, `bdd`, `e2e` and the container mounts use; a changed value needs `make dev` |
+| `PWA_CHANNEL` | `sloik-pl` | Channel the storefront serves and the CMS edits (the demo channel of the package) |
+| `CMS_LEADS_CHANNEL` | `sloik-eu` | Channel of the CMS panels of the leads family (CRM); the package's CRM data lives there |
+| `CHECKOUT_API_KEY` | `sloik-checkout-sloik-pl-dev-key` | Checkout key baked into the storefront; the demo layer's `50-checkout` fixture defines the key of `sloik-pl` |
+| `PWA_LANGUAGES`, `PWA_DEFAULT_LANGUAGE`, `PWA_CURRENCIES`, `PWA_DEFAULT_CURRENCY` | `pl,en`, `pl`, `pln`, `pln` | Languages and currencies of the storefront's `default` country profile (baked: `make pwa`) |
+| `PWA_MENU_URL_KEYS` | the root categories of the shop | `url_key`s of the menu's root categories (baked: `make pwa`) |
 
 Compose passes `DATABASE_URL` pointing at the `db` container, so the whole stack
 (including the test suite) runs against PostgreSQL. Dev credentials: PostgreSQL

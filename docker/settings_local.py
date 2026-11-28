@@ -129,7 +129,9 @@ PRICEFIGHTER_DECISION_RETENTION_DAYS = 730
 # Leads platform — mail goes to the in-network GreenMail sandbox (make mail), never out.
 # django_email resolves SMTP per channel; the global EMAIL_HOST is the fallback for every sender except
 # django_communicator, which sends nothing without the channel's entry (`communicator.smtp` check).
-# ZENO_CHANNELS: the channel idxs the harness configures per channel, Emporium's and the Słoik Chwil ones.
+# ZENO_CHANNELS: the channel idxs the harness configures per channel: the Słoik Chwil ones (demo `sloik-pl`, `sloik-eu`,
+# `sloik-firmy`; hidden BDD channel `sloik-bdd`) and `default-europe`, kept for a package that still uses that idx.
+# A package with another channel idx needs it added here.
 ZENO_CHANNELS = ("default-europe", "sloik-pl", "sloik-eu", "sloik-firmy", "sloik-bdd")
 EMAIL_HOST = "greenmail"
 EMAIL_PORT = 3025
@@ -305,8 +307,9 @@ if _enabled("django_agreements"):
 # unset, they go out without a picture.
 EMAIL_MEDIA_BASE_URL = config("EMAIL_MEDIA_BASE_URL", default="http://localhost:8100/")
 
-# Back-in-stock alerts (django_stock_alerts): the e-mail links point at the storefront. The zeno storefront serves the
-# default profile only, whose addresses carry no country segment, so the templates leave {country} out.
+# Back-in-stock alerts (django_stock_alerts): the e-mail links point at the storefront. They use the storefront's
+# `default` profile, whose addresses carry no country segment (the `pl` profile's carry `/pl/`), so the
+# templates leave {country} out.
 if _enabled("django_stock_alerts"):
     STOCK_ALERTS_PRODUCT_URL = {
         channel: f"{STOREFRONT_BASE_URL}/product/{{url_key}}?variant={{sku}}" for channel in ZENO_CHANNELS

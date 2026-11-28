@@ -20,7 +20,7 @@ ACCEPT_DOMAIN=example-shop-5.test
 ACCEPT=${ACCEPT:-leads-funnel}
 ACCEPT_PROMPT=$RUNNER_DIR/prompts/accept/$ACCEPT.md
 # The CRM data lives on the suite channel of the selected test package (dataset role bdd_channel); a package without
-# dataset roles (Emporium) needs CHANNEL=<idx>.
+# dataset roles needs CHANNEL=<idx>.
 CHANNEL=${CHANNEL:-$(make -s --no-print-directory -C "$ZENO_ROOT" dataset-role ROLE=bdd_channel 2>/dev/null || true)}
 [[ -n $CHANNEL ]] || die "no bdd_channel role in the selected test package: set CHANNEL=<channel idx>"
 
