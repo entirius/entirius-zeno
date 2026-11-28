@@ -29,12 +29,20 @@ WORKDIR ${APP_DIR}
 
 # _CONFIG/ from the committed template, then zeno's values written in: the API URL
 # and one channel (the same one the CMS edits), which also becomes the default of
-# the `default` country — routing lives under app/[customer_country].
+# the `default` country — routing lives under app/[customer_country]. Defaults: the
+# Słoik Chwil demo shop (channel sloik-pl and its checkout key, package fixtures).
 ARG api_base_url=http://localhost:8100
-ARG channel=default-europe
-ARG checkout_key=entirius-docker-checkout-dev-key-2026
-# Two country profiles: `default` (no prefix, en/pl by cookie) and `pl` (addresses under /pl/, Polish, PLN), so the
-# Polish pages have addresses of their own (hreflang, sitemap) as in a real shop.
+ARG channel=sloik-pl
+ARG checkout_key=sloik-checkout-sloik-pl-dev-key
+# Two country profiles: `default` (no prefix: the languages and currencies below, a second language by the `lg`
+# cookie) and `pl` (addresses under /pl/, Polish, PLN), so the Polish pages have addresses of their own
+# (hreflang, sitemap) as in a real shop. Lists are comma-separated.
+ARG languages=pl,en
+ARG default_language=pl
+ARG currencies=pln
+ARG default_currency=pln
+# url_keys of the menu's root categories (MENU_CINFGURATION.CONFIG_QUERY), in any one language of the channel.
+ARG menu_url_keys=nastroje,okazje,pory-roku,kolekcje,zestawy,na-zamowienie,akcesoria,chwile-z-odzysku
 # The channel's newsletter key: without it the storefront shows no newsletter form (AGREEMENTS_API_KEY, compose).
 # The same `agreements.subscribe` token is the agreements key: without it the agreements a guest accepts at checkout
 # and at registration are not recorded.
@@ -46,13 +54,17 @@ RUN cp -r _CONFIG.example _CONFIG && node -e "\
 const fs = require('fs'); \
 const rw = (f, fn) => { const p = '_CONFIG/' + f; \
   fs.writeFileSync(p, JSON.stringify(fn(JSON.parse(fs.readFileSync(p))), null, 2)); }; \
-rw('app.config.json', c => ({ ...c, API_BASE_URL: '${api_base_url}' })); \
+const list = s => s.split(',').map(x => x.trim()).filter(Boolean); \
+rw('app.config.json', c => ({ ...c, API_BASE_URL: '${api_base_url}', MENU_CINFGURATION: \
+  { ...c.MENU_CINFGURATION, CONFIG_QUERY: { url_key: list('${menu_url_keys}') } } })); \
 rw('channels.config.json', () => ({ '${channel}': \
   { CHANNEL_LABEL: '${channel}', API_CHECKOUT_KEY: '${checkout_key}', \
     API_NEWSLETTER_KEY: '${newsletter_key}', API_AGREEMENTS_KEY: '${newsletter_key}', \
     API_STOCK_ALERTS_KEY: '${stock_alerts_key}' } })); \
-rw('countries.config.json', c => ({ default: \
-  { ...c.default, channels: ['${channel}'], default_channel: '${channel}' }, \
+rw('countries.config.json', () => ({ default: \
+  { languages: list('${languages}'), default_language: '${default_language}', \
+    currencies: list('${currencies}'), default_currency: '${default_currency}', \
+    channels: ['${channel}'], default_channel: '${channel}' }, \
   pl: { languages: ['pl'], default_language: 'pl', currencies: ['pln'], default_currency: 'pln', \
     channels: ['${channel}'], default_channel: '${channel}' } })); \
 "
