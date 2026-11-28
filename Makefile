@@ -346,6 +346,7 @@ e2e:  ## Run Playwright e2e of the selected test package (storefront + CMS) agai
 	CMS_BASE_URL=http://localhost:$${CMS_PORT:-8180} \
 	E2E_DEVICE="$(E2E_DEVICE)" \
 	SERVICE_CONTAINER=$$($(COMPOSE) $(PROFILES) ps -q service) \
+	TOOLBOX_URL=$${TOOLBOX_URL:-$(subst host.docker.internal,localhost,$(or $(AI_TOOLBOX_BASE_URL),http://host.docker.internal:8300))} \
 	$(MAKE) --no-print-directory -C $(TESTS_PATH)/$(TEST_PACKAGE) e2e E2E_BASE_URL=http://localhost:$${PWA_PORT:-3100} E2E_ARGS="$(E2E_ARGS)"
 
 mail:  ## Start the GreenMail mail sandbox (SMTP/IMAP/REST) and the Mailpit viewer, wait until both are ready
