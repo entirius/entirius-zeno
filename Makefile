@@ -18,7 +18,7 @@ SERVICE ?= entirius-service-volkanos
 TESTS_PATH ?= ./repos/tests
 # Directory under TESTS_PATH: the package the targets run and the containers mount (a changed value needs `make dev`).
 TEST_PACKAGE ?= entirius-test-package-1
-# Layers of the package a seed loads; DEMO_ONLY=1 leaves the BDD overlay out. Emporium's seed ignores them.
+# Layers of the package a seed loads; DEMO_ONLY=1 leaves the BDD overlay out (the BDD suite needs both layers).
 ifeq ($(DEMO_ONLY),1)
 PACKAGE_LAYERS ?= demo
 else
