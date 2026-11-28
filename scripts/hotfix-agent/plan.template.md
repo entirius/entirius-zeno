@@ -29,7 +29,7 @@ folder — open every screenshot with the Read tool before you decide anything.
    screenshots, find the screen and the code. If the cause is in a backend module, in data, in configuration, or the report
    is too vague to reproduce, stop: write the outcome file (below) with `needs-info`, `not-cms` or `cannot-reproduce` and
    a short Polish note for the reporter (what you checked, what exactly you need or where the fix belongs). No commits.
-2. **Reproduce.** The zeno stack is up (service :8100, admin/admin123, channel `default-europe`). `:8180` serves
+2. **Reproduce.** The zeno stack is up (service :8100, admin/admin123, channel `sloik-pl`, CRM panels on `sloik-eu`). `:8180` serves
    `develop`; this worktree is `master` — run your own dev server of this worktree with
    `scripts/hotfix-agent/serve-and-test.sh --serve` (port 8183, Ctrl-C / kill when done) or run specs against it with
    `scripts/hotfix-agent/serve-and-test.sh tests/e2e/<spec>`. Never write data you did not create for the test; never
