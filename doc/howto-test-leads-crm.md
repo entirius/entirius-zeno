@@ -73,9 +73,15 @@ stays as it was. The toolbox runs outside zeno: when `make resume` says it is no
 repository (`runserver 0.0.0.0:8300`) and run `make toolbox-check` again.
 
 The CRM data lives on the package's suite channel `sloik-eu` (the role `bdd_channel`, read with `make dataset-role
-ROLE=bdd_channel`; `CHANNEL=<idx>` overrides it). The CMS shows it through `CMS_LEADS_CHANNEL`, which defaults to
-`sloik-eu`, while the shop pages stay on `PWA_CHANNEL` (`sloik-pl`). A `.env` that sets `CMS_LEADS_CHANNEL` to another
-channel shows an empty CRM.
+ROLE=bdd_channel`; `CHANNEL=<idx>` overrides it). The CMS shows the CRM of `CMS_LEADS_CHANNEL`, which defaults to
+the demo CRM `sloik-firmy`, so a CMS started plainly does not show these companies. Start it on the walk's channel
+(a variable for one run goes on the make command line; `.env` would win over a shell variable):
+
+    make cms-dev CMS_LEADS_CHANNEL=$(make -s dataset-role ROLE=bdd_channel)
+
+To see the demo CRM again: `make cms-dev` (a `CMS_LEADS_CHANNEL` line in `.env` would still apply). The shop pages stay on
+`PWA_CHANNEL` (`sloik-pl`). `make e2e-accept ACCEPT=leads-*` stops early when the running CMS container was started on
+another channel.
 
 What the script still assumes: the companies `Example Shop 2` to `Example Shop 4` and one open deal exist (the overlay
 fixture `88-leads.nk.yaml` and the `@crm` run create them), the logins `manager` and `admin` with their dev passwords,

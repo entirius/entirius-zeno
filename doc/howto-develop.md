@@ -98,7 +98,7 @@ make cms-dev     # the CMS from repos/pwa/entirius-pwa-cms, hot reload
 `entirius-pwa-cms`); `make cms-dev` mounts the local CMS clone instead.
 They serve `PWA_CHANNEL` (`sloik-pl`: the storefront sells it, the CMS edits it) and talk to the
 service on `SERVICE_PORT`. The CRM panels of the CMS (leads, communicator, siteintel, notifications, todo) follow
-`CMS_LEADS_CHANNEL` (`sloik-eu`), where the test package keeps its CRM data. The storefront takes no runtime
+`CMS_LEADS_CHANNEL` (`sloik-firmy`, the demo CRM; the suite's CRM test data is on `sloik-eu`). The storefront takes no runtime
 configuration: its `_CONFIG/` JSON is written from `.env` values at image build, so a changed port, `PWA_CHANNEL`,
 `CHECKOUT_API_KEY` or `PWA_*` value needs `make pwa` again. `BUILD_ARGS="--no-cache --pull"` on `make build`, `make pwa` or `make cms`
 forces a cold build.
@@ -168,7 +168,7 @@ entirius-zeno/
 | `PWA_PORT` / `CMS_PORT` / `DASHBOARD_PORT` | `3100` / `8180` / `8200` | Host ports for storefront, CMS, Zeno Suite |
 | `TEST_PACKAGE` | `entirius-test-package-1` | Directory under `repos/tests/` that `seed`, `bdd`, `e2e` and the container mounts use; a changed value needs `make dev` |
 | `PWA_CHANNEL` | `sloik-pl` | Channel the storefront serves and the CMS edits (the demo channel of the package) |
-| `CMS_LEADS_CHANNEL` | `sloik-eu` | Channel of the CMS panels of the leads family (CRM); the package's CRM data lives there |
+| `CMS_LEADS_CHANNEL` | `sloik-firmy` | Channel of the CMS panels of the leads family (CRM): the demo CRM (role `crm_channel`). The suite's CRM test data is on `sloik-eu` (role `bdd_channel`): `make cms-dev CMS_LEADS_CHANNEL=sloik-eu` shows it |
 | `CHECKOUT_API_KEY` | `sloik-checkout-sloik-pl-dev-key` | Checkout key baked into the storefront; the demo layer's `50-checkout` fixture defines the key of `sloik-pl` |
 | `PWA_LANGUAGES`, `PWA_DEFAULT_LANGUAGE`, `PWA_CURRENCIES`, `PWA_DEFAULT_CURRENCY` | `pl,en`, `pl`, `pln`, `pln` | Languages and currencies of the storefront's `default` country profile (baked: `make pwa`) |
 | `PWA_MENU_URL_KEYS` | the root categories of the shop | `url_key`s of the menu's root categories (baked: `make pwa`) |
