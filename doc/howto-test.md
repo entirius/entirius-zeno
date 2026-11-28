@@ -22,7 +22,7 @@ make build        # bake the service image (clones SERVICE@SERVICE_BRANCH from G
 make up           # postgres + redis + rabbitmq + service + celery worker + beat + fixtures http
 make mail         # GreenMail mail sandbox
 make frontends    # storefront + admin CMS, built from GitHub
-make seed         # Emporium demo dataset: products, prices, stock, discounts (~15-25 min)
+make seed         # Słoik Chwil: the demo shop plus the BDD overlay (DEMO_ONLY=1: the shop alone)
 ```
 
 Then look around:
@@ -31,14 +31,16 @@ Then look around:
 |---|---|
 | Admin panel | http://localhost:8100/admin/ — `admin` / `admin123` |
 | Swagger UI | http://localhost:8100/api/schema/swagger-ui/ |
-| Products API | http://localhost:8100/api/matrix/v2/default-europe/products/?page_size=100 |
-| A cart with a discount | POST `/api/checkout/1/default-europe/carts/` with header `X-API-KEY: entirius-docker-checkout-dev-key-2026` |
+| Storefront (demo shop, Polish by default) | http://localhost:3100/ |
+| Admin CMS | http://localhost:8180/ — `admin` / `admin123` |
+| Products API | http://localhost:8100/api/matrix/v2/sloik-pl/products/?page_size=100 |
+| A cart | POST `/api/checkout/1/sloik-pl/carts/` with header `X-API-KEY: sloik-checkout-sloik-pl-dev-key` (`CHECKOUT_API_KEY`) |
 
-Customer endpoints (`/api/accounts/v1/default-europe/customer/me/`, profile, addresses, wishlist, the
+Customer endpoints (`/api/accounts/v1/sloik-pl/customer/me/`, profile, addresses, wishlist, the
 customer side of checkout) need `django_accounts.backends.JWTAccessBackend` in `AUTHENTICATION_BACKENDS`;
 `docker/settings_local.py` sets it. A 401 with a valid token from `customer/tokens/` means it is missing.
 
-Customer signup (`POST /api/accounts/v1/default-europe/customer/signup/`) mails a confirmation link built from
+Customer signup (`POST /api/accounts/v1/sloik-pl/customer/signup/`) mails a confirmation link built from
 `NEW_ACCOUNT_REDIRECT_URL` (`docker/settings_local.py`, default the storefront's `/user-handler`); the mail lands in
 GreenMail (`make mail`). A 500 on signup means the setting is missing. The password reset
 (`POST …/customer/password/reset/`) works the same way with `RESET_PASSWORD_REDIRECT_URL` (default the storefront's
@@ -51,16 +53,19 @@ if it dies it names the failed step (`SEED FAILED (exit N) during: ...`).
 ## Running the BDD suite
 
 ```bash
-make bdd                      # ~647 behave scenarios over HTTP (~5 min; @harness needs make mail)
+make bdd                      # the behave suite over HTTP, needs a fresh seed (@harness needs make mail)
 make bdd TAGS=@matrix-v2      # one area only
-make bdd TAGS=@checkout       # tag list: repos/tests/*/README.md
+make bdd TAGS=@checkout       # tag list: repos/tests/entirius-test-package-1/README.md (Tag taxonomy)
+make bdd TAGS=-@oneshot       # everything that may run twice on one database
 ```
 
 The suite is a black-box API consumer: it reads expectations from the dataset's CSV files,
-so it verifies whatever the package actually seeded — no hardcoded values.
+so it verifies whatever the package actually seeded. Channels, languages and anchor products are
+dataset roles (`{dataset.<role>}` in the feature files), not literals. The suite needs both layers of the seed
+(`demo,test-overlay`, the default): it stops on a `DEMO_ONLY=1` seed.
 `make bdd` and `make e2e` run on the host and need `uv`; `make e2e` (Playwright, storefront +
 CMS) also needs its browser once:
-`cd repos/tests/entirius-test-package-emporium && uv run --extra e2e playwright install chromium`.
+`cd repos/tests/entirius-test-package-1 && uv run --extra e2e playwright install chromium`.
 
 Two tags are excluded by default (see the test repo README):
 `@spec-first` (scenarios written ahead of their module) and `@blocked-by-module`
@@ -73,6 +78,14 @@ Two tags are excluded by default (see the test repo README):
 make seed
 make bdd
 ```
+
+A scenario that carries `@oneshot` consumes a seeded row and fails on a database a full run has used (the module tags
+`@lookup-oneshot`, `@leads-oneshot` with all of `@funnel`, `@communicator-oneshot` and `@toolbox-oneshot` stand beside
+it); everything else passes again. After a full run, `make bdd TAGS=-@oneshot` is the part you may repeat.
+
+A scenario that carries `@oneshot` consumes a seeded row and fails on a database a full run has used (the module
+tags `@lookup-oneshot`, `@leads-oneshot` with all of `@funnel`, `@communicator-oneshot`, `@toolbox-oneshot` stand beside
+it); everything else passes again. After a full run, `make bdd TAGS=-@oneshot` is the part you may repeat.
 
 ## Lookup / dedup
 
@@ -158,7 +171,7 @@ Debugging, in this order:
 docker compose --profile infra --profile service logs worker       # rules, analysis, stage reactions
 docker compose --profile infra --profile service logs beat         # schedule loaded, tasks sent
 curl -s http://localhost:8380/api/user/sandbox/messages/INBOX       # mail that actually arrived
-curl -s -H "Authorization: Bearer $TOKEN" "http://localhost:8100/api/leads/v2/admin/default-europe/activities/?company=<id>"
+curl -s -H "Authorization: Bearer $TOKEN" "http://localhost:8100/api/leads/v2/admin/sloik-eu/activities/?company=<id>"
 ```
 
 The company timeline names the reason when a rule refuses to act (`skipped: no hooks`, `blocked: do_not_contact`).
@@ -188,10 +201,18 @@ A mail that never arrives is usually a queue nobody consumes (worker `-Q` differ
 | Image search returns text-only hits + a warning | the `embed` service is down — `make embed`; the engine degrades on purpose instead of failing |
 | Module tests fail with "cannot resolve host" | containers had no DNS; `docker-compose.dev.yml` pins `DOCKER_DNS_1/2` (default 1.1.1.1/8.8.8.8) |
 
-## What the Emporium dataset gives you
+## What the Słoik Chwil package gives you
 
-Two channels (`default-local` USD, `default-europe` EUR/PLN), 35 products
-(simple / configurable / bundle / custom, incl. slash-SKU edge cases), nested categories,
-attributes and PIM feature sets, prices + omnibus history, stock via QMS, 10 discount
-rules, demo suppliers with an HTTP feed, accounts groups, CMS content.
-Dataset details: `repos/tests/entirius-test-package-emporium/package/README.md`.
+`repos/tests/entirius-test-package-1` (Słoik Chwil, "Jar of Moments") replaces `entirius-test-package-emporium`; look
+for the old name in older notes and branches. It is a synthetic shop in two layers, `demo` and `test-overlay`:
+
+- `demo`: three channels, `sloik-pl` (PLN, the one the storefront and the CMS open on), `sloik-eu` (EUR, four languages)
+  and `sloik-firmy` (B2B, PLN); the whole catalogue (212 product rows in `sloik-pl` and `sloik-eu`, 62 in `sloik-firmy`)
+  with categories, attributes, translations, prices, stock, demo content and staff.
+- `test-overlay`: the edge data of the BDD suite: the hidden channel `sloik-bdd` (en, EUR), the hidden category branch
+  `zz-bdd*`, 36 `BDD-*` products, the `TEST_*` discount rules, supplier and atlas feeds, the CRM rows, the lookup
+  fixtures (60 PIM + 60 atlas rows, 120 photos, 240 labelled pairs).
+- `SIMULATE=1` adds 18 months of simulated history (customers, carts, orders, returns, reviews, price history).
+
+The package is private on GitHub: `make clone-tests` over https needs credentials. Dataset details, the seed
+pipeline and the roles: `repos/tests/entirius-test-package-1/README.md` and `package/README.md`.

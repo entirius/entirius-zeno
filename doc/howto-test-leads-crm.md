@@ -51,8 +51,8 @@ Checks, all must hold before the walk:
 | Check | Expected |
 |---|---|
 | `make health` | `All services OK` |
-| `scripts/crm-walk-data.sh` | `SEED OK`, `72 scenarios passed, 0 failed, 1 skipped`, six `201`, `All services OK` |
-| CMS at http://localhost:8180/crm as `manager` / `manager123` | Today with five tasks under "Due now" |
+| `scripts/crm-walk-data.sh` | `SEED OK`, the `@crm` summary line without a failure (counts: `AGENTS.md` § Green baselines, still `TBD-MEASURE` on this package), six `201`, `All services OK` |
+| CMS at http://localhost:8180/crm as `manager` / `manager123` | Today with the tasks the script created under "Due now" (five when the six tasks fall as the walk below describes) |
 | `grep -H __version__ repos/django/entirius-django-{leads,communicator,todo,notifications}/src/*/__init__.py` | leads 0.5.0, communicator 0.5.0, todo 0.1.0, notifications 0.3.0 |
 
 If the CRM menu shows only the old screens, the module versions are below 0.5.0: a clone is not on `develop`
@@ -72,14 +72,25 @@ Back to work after a Docker (or computer) restart: `make resume`. It runs `make 
 stays as it was. The toolbox runs outside zeno: when `make resume` says it is not answering, start it in its own
 repository (`runserver 0.0.0.0:8300`) and run `make toolbox-check` again.
 
+The CRM data lives on the package's suite channel `sloik-eu` (the role `bdd_channel`, read with `make dataset-role
+ROLE=bdd_channel`; `CHANNEL=<idx>` overrides it). The CMS shows it through `CMS_LEADS_CHANNEL`, which defaults to
+`sloik-eu`, while the shop pages stay on `PWA_CHANNEL` (`sloik-pl`). A `.env` that sets `CMS_LEADS_CHANNEL` to another
+channel shows an empty CRM.
+
+What the script still assumes: the companies `Example Shop 2` to `Example Shop 4` and one open deal exist (the overlay
+fixture `88-leads.nk.yaml` and the `@crm` run create them), the logins `manager` and `admin` with their dev passwords,
+and the walk below was written against an earlier dataset: the person names of the salespeople, the counts
+(five tasks "Due now") and the sample names in the import file are not re-measured on this package. A difference
+in that data is a note for this guide, not a finding about the CRM.
+
 A clean start at any time: `scripts/crm-walk-data.sh` again. Tasks and the send window only, on the data that is
 there: `SEED=0 scripts/crm-walk-data.sh`.
 
 | What | Where |
 |---|---|
 | Panel | http://localhost:8180/crm |
-| Salesperson | `manager` / `manager123` (Anna Kowalska, mailbox `sales1@greenmail.test`) |
-| Second salesperson | `editor` / `editor123` (Piotr Lis, mailbox `sales2@greenmail.test`) |
+| Salesperson | `manager` / `manager123` (mailbox `sales1@greenmail.test`; the seed gives the user a fictional name) |
+| Second salesperson | `editor` / `editor123` (mailbox `sales2@greenmail.test`) |
 | Administrator | `admin` / `admin123` |
 | Read-only | `viewer` / `viewer123` |
 | Sent mail | `make mail-look`, then http://localhost:8125 |
@@ -100,7 +111,7 @@ administrator sets the process up and watches the sending.
 | `entirius-django-notifications` 0.3.0 | the notification kinds and titles of the CRM alerts |
 | `entirius-pwa-cms` | the CRM panel: Today, Inbox and Review, Companies, the company card, Deals with the board, Approvals, Reports, Settings |
 | `entirius-service-volkanos` | the tasks module and the CRM settings in the registry |
-| `entirius-test-package-emporium` | the CRM seed (two mailboxes, owners, stages), the `@crm` features, the e2e helpers |
+| the test package (`entirius-test-package-1`) | the CRM seed (two mailboxes, owners, stages), the `@crm` features, the e2e helpers |
 | `entirius-zeno` | recipe, settings and beat entries for the CRM, the GreenMail SMTPS backend, this guide, `scripts/crm-walk-data.sh` |
 
 Merged with it, from work that waited on local branches: the Mailpit viewer and mail checks, order confirmation
@@ -152,8 +163,8 @@ not come back): for a second pass run `scripts/crm-walk-data.sh` again.
 3. **Send** → the next draft with "Accepted — goes out within minutes".
 4. `make mail-look` → within two minutes the mail is in the sandbox, from `sales1@greenmail.test`, with the legal
    footer and the unsubscribe headers.
-5. The card of the skipped draft's company (Companies → All) → History: one closed line "Draft skipped by Anna
-   Kowalska · <the time of the skip>".
+5. The card of the skipped draft's company (Companies → All) → History: one closed line "Draft skipped by
+   <the name of `manager`> · <the time of the skip>".
 
 **A3. Replies** (Inbox → Replies; a row carries the reply type)
 1. **Out of office** → the bubble says "Back on 05/10/2026" and "Next: the sequence resumes on 06/10/2026".
@@ -244,8 +255,8 @@ not come back): for a second pass run `scripts/crm-walk-data.sh` again.
    while no column goes to the domain, the website or the e-mail address; each case says so under the table.
    **Import** → the counts ("… created, … matched, … skipped") and "Where the columns went", one line per column;
    the companies are named "Test Import Alfa / Beta" (not their domains), Anna Kowalska is split into first and
-   last name. The test package has the same files: `package/leads--human-headers-pl.csv`,
-   `package/leads--human-headers.xlsx`.
+   last name. The test package has the same files: `package/test-overlay/leads--human-headers-pl.csv`,
+   `package/test-overlay/leads--human-headers.xlsx`.
 10. **Reports**: the period calendar opens; the funnel has "% of the first stage" in every row.
 11. An address like `/crm/anything` → "Page not found" with a link to Today. An old address of the panel,
     `/leads/companies`, lands on `/crm/companies` (every `/leads/…` address redirects to `/crm/…`).
