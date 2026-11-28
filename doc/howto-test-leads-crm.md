@@ -287,8 +287,6 @@ Not findings of this round:
   shell of every CMS panel.
 - The deals board and Approvals are desktop screens.
 - CMS visual baselines for the CRM screens are not approved yet; `npm run visual:ux` compares nothing for them.
-- `make bdd`: the scenario SA-6 of `@stock-alerts` can fail when the beat's restock check (every five minutes)
-  runs in the middle of it; alone it passes.
 - Until the module releases, only the developer stack works on `develop`: `make setup` without `DEV=1` builds the
   service from its lock (leads 0.4.0, no tasks module, no stock alerts) while the recipe already enables the new
   modules, so it stops at `migrate` with `No module named 'django_todo'`. The `test` job of this repository's CI is

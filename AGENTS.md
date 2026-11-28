@@ -257,9 +257,10 @@ Zeno is the harness — most bugs found here are fixed elsewhere:
 - The CMS shows the CRM screens only when munin reports leads and communicator at 0.5.0 or later
   (`isModuleAtLeast`); munin reads the installed package version (`__version__`), so a mounted clone that is not on
   `develop` (0.4.x) hides them.
-- The beat runs the back-in-stock check every five minutes (`stock-alerts-check` in `docker/settings_local.py`): when
-  it fires in the middle of SA-6 of `@stock-alerts` (alerts in waves), the third wave goes out early and the
-  scenario fails. Alone the tag passes; in a full `make bdd` run it failed once in two runs on 2026-11-14.
+- The beat does not run the back-in-stock check here (`docker/settings_local.py` leaves `stock-alerts-check` out): on a
+  five-minute schedule it fired into SA-6 of `@stock-alerts` (alerts in waves) and sent the third wave early. The suite
+  and the storefront e2e run the check themselves; after a restock by hand in the CMS run it once:
+  `docker compose --profile infra --profile service exec service python manage.py shell -c "from django_stock_alerts.tasks.check import check; print(check())"`.
 - Live sending exists only in production (`channel_service.live_allowed`), so the beat never runs communicator's
   automatic pause here; `@crm` runs the health check once in the service container on the channel set to live in
   memory.
