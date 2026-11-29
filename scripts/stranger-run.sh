@@ -342,7 +342,7 @@ runserver() { # seconds to the first 200 on the admin login (60 s cap); the serv
 service_only() { # the service repo alone, as its README documents it: uv, the example settings, SQLite
   local python
   rm -rf "$WORK/service"
-  step service-only/clone stranger git clone --branch "$(env_value SERVICE_BRANCH .env.example)" \
+  step service-only/clone stranger git clone --branch "${STRANGER_SERVICE_BRANCH:-$(env_value SERVICE_BRANCH .env.example)}" \
     "https://github.com/entirius/$(env_value SERVICE .env.example).git" "$WORK/service"
   step service-only/uv-sync in_service uv sync --frozen
   step service-only/settings in_service cp main/settings_example.py main/settings_local.py
