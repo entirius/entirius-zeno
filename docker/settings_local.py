@@ -217,6 +217,9 @@ AI_TOOLBOX_TEST_SWITCH = True
 # Checkout's test gateway (provider `test_gateway`): counts as an online gateway, never calls a payment provider.
 # Allowed only with this setting and a non-production ENVIRONMENT; the `@order-mail` online-payment scenarios use it.
 CHECKOUT_TEST_GATEWAY = True
+# The cart lists a gift rule it does not qualify for yet, with the amount missing: the storefront's "add X more to get a
+# gift" hint (and its e2e) needs it; off by default in checkout.
+SHOW_INVALID_GRATIS = True
 
 # Leads platform: rotation, retention and form consent keys the funnel relies on.
 LEADS_ROTATION_MAX = 2

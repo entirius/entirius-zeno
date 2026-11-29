@@ -73,12 +73,13 @@ No application code lives here — compose + Makefile + Dockerfile only.
 ## Green baselines
 
 Measured on the Słoik Chwil package (`entirius-test-package-1`, dev mode, modules on `develop`, AI toolbox 0.2.1 with fake
-models): the seed, `make bdd`, `TAGS=-@oneshot`, `@crm` and `@order-mail` rows @ 9deaaa1, the other rows @ 2a03931 (before four
-scenarios that waited for module fixes were unblocked; a row says so where its number depends on them). Every number comes from a run, never from a calculation; re-measure after a change to the package.
+models): the seed, `make bdd` and the two `make e2e` rows @ fb8bc6a; `TAGS=-@oneshot`, `@crm` and `@order-mail` @ 9deaaa1; the
+other rows @ 2a03931 (before four scenarios that waited for module fixes were unblocked; a row says so where its number
+depends on them). Every number comes from a run, never from a calculation; re-measure after a change to the package.
 
 | Gate | Expected | Takes |
 |---|---|---|
-| `make seed` (fresh stack, `worker` up, `make mail`) | `SEED OK`, 1 skipped (Simulated History), 0 warnings; `CONTENT OK`, `DEMO MODULES OK`, `OVERLAY OK`, `OVERLAY MODULES OK`, `SEED CHECK OK` (measured 2026-11-29) | ~14.5 min (851–873 s) |
+| `make seed` (fresh stack, `worker` up, `make mail`) | `SEED OK`, 1 skipped (Simulated History), 0 warnings; `CONTENT OK`, `DEMO MODULES OK`, `OVERLAY OK`, `OVERLAY MODULES OK`, `SEED CHECK OK` (measured 2026-11-29) | ~14.5 min (845–879 s) |
 | `make seed SIMULATE=1` (as above; adds the simulated history as the last step) | `SEED OK`, 0 skipped, 0 warnings, `SIMULATION OK`; `check-simulation` green, a full `RESET=1` reproduces the hashes (measured 2026-11-29) | ~17 min (1024 s; the simulation 164 s) |
 | `make bdd` (dev mode, fresh seed, `make mail`, toolbox up) | 1419 passed / 0 failed / 15 skipped (all `@spec-first`; measured 2026-11-29; a seed with `SIMULATE=1` gave the same result as a plain seed on 2a03931, 1415 / 0 / 19, not re-measured) | ~7 min |
 | `make bdd` (dev mode, fresh seed, `make mail`, `make dev AI_TOOLBOX_ENABLED=0`) | 1401 passed / 0 failed / 33 skipped (`@needs-toolbox` skipped; measured 2026-11-29 on 2a03931, with four scenarios still blocked: not re-measured since) | ~6.5 min |
@@ -101,7 +102,8 @@ scenarios that waited for module fixes were unblocked; a row says so where its n
 | `make stranger-run RECIPE=pim TESTS_FROM=local BDD=1` (isolated stack) | not measured on this package (the same released `django_email` as `catalog`) | - |
 | `make stranger-run RECIPE=website TESTS_FROM=local BDD=1` (isolated stack) | not measured on this package (the same released `django_email`; PIM channels come only through `django_pim_csv`, which the recipe lacks) | - |
 | `make lookup-eval` (fresh seed, embed up) | 240 pairs (positives = match) · P/R @45 = 1.00/0.98 · @75 = 1.00/0.47 · auto-linked true pairs 38/59, wrongly auto-linked 0 · recall@50 name-leg 0.99 · recall@20 image-leg 0.63 (SigLIP so400m; measured 2026-11-29 on one fresh seed, after `make bdd`) | ~11 s |
-| CMS clone: `npx playwright test` against a production build | not runnable on this package yet: the suite was written against another dataset's channel and products, which this package does not have | - |
+| CMS clone: `npx playwright test` with `CMS_BASE_URL` = a build of the clone for the stack (live e2e; test data in the clone's `tests/fixtures/dataset.js`) | 231 passed / 3 failed / 10 skipped on the last full run (measured 2026-11-29); two of the three were a new case fixed afterwards (it passes alone), the third is the leads inbox opening a thread whose company a BDD run deleted; skips: the suppliers live specs and the voucher list. The pixel baselines (`npm run visual:screens`, 268 tests) are not recorded on this package | ~15 min |
+| Storefront clone: `pnpm test:e2e` against a build of the clone for `sloik-pl` (`docs/testing.md` there; on a machine without Chrome a local Playwright config with bundled Chromium) | 198 passed / 2 failed / 22 skipped on the last full run (measured 2026-11-29); both failures fixed afterwards (the gift hint, the cart merge at login: 20 consecutive green runs alone); skips: blog posts, a second delivery country, form keys the build lacks, visual baselines | ~12 min |
 
 `@oneshot` is the package's single rule for "can this run twice on one database": a scenario that carries it consumes a
 seeded row (review, push, merge, accept, anonymise) and fails on a database a full run has used; everything else passes
@@ -158,6 +160,12 @@ Zeno is the harness — most bugs found here are fixed elsewhere:
   (provider `test_gateway`: counts as an online gateway, never calls a payment provider, moves no money). Checkout allows it only
   with `CHECKOUT_TEST_GATEWAY = True` (`docker/settings_local.py`) and `ENVIRONMENT` one of `development`, `local`, `test`; the
   package seeds one such method on the hidden `sloik-bdd` channel and its overlay check fails the seed if another channel has one.
+- `SHOW_INVALID_GRATIS = True` (`docker/settings_local.py`; off by default in checkout): a cart below a gift rule's tier lists the
+  rule as not yet available with the amount missing, which the storefront shows as "add PLN … more to get a gift". The demo gift
+  (`PREZENT150`) is offered from 150 PLN measured after codes; a gift rule needs a code and is never automatic.
+- A v2 cart carries a language (`language_code`): the storefront sends the page language with every cart write, and checkout
+  stores it only when the checkout channel's `languages` list has it (the default language always counts), else the channel
+  default. A package with a storefront language missing from that list gets method names in the default language.
 - A recipe is chosen at `make init` and lives in `.env`; measure recipes on an isolated stack
   (`make stranger-run RECIPE=…`), never by switching the main stack.
 - The service, worker and beat containers read `recipes/` through a mount: after pulling a tree that adds it, a
