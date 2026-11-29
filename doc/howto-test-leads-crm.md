@@ -51,7 +51,7 @@ Checks, all must hold before the walk:
 | Check | Expected |
 |---|---|
 | `make health` | `All services OK` |
-| `scripts/crm-walk-data.sh` | `SEED OK`, the `@crm` summary line without a failure (counts: `AGENTS.md` § Green baselines, still `TBD-MEASURE` on this package), six `201`, `All services OK` |
+| `scripts/crm-walk-data.sh` | `SEED OK`, the `@crm` summary line without a failure (79 passed / 0 failed / 1 skipped, `AGENTS.md` § Green baselines), six `201`, `All services OK` |
 | CMS at http://localhost:8180/crm as `manager` / `manager123` | Today with the tasks the script created under "Due now" (five when the six tasks fall as the walk below describes) |
 | `grep -H __version__ repos/django/entirius-django-{leads,communicator,todo,notifications}/src/*/__init__.py` | leads 0.5.0, communicator 0.5.0, todo 0.1.0, notifications 0.3.0 |
 
