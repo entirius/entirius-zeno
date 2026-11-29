@@ -5,11 +5,18 @@
 #
 #   scripts/crm-walk-data.sh            # seed + @crm + tasks + send window
 #   SEED=0 scripts/crm-walk-data.sh     # keep the database: tasks and send window only
+#   CHANNEL=<idx> scripts/crm-walk-data.sh   # a package without dataset roles
+# The data is on the suite channel (role bdd_channel), not on the demo CRM the CMS shows by default. Before the
+# walk start the CMS on it, and afterwards go back to the demo CRM:
+#   make cms-dev CMS_LEADS_CHANNEL=$(make -s dataset-role ROLE=bdd_channel)
+#   make cms-dev
 set -uo pipefail
 cd "$(dirname "$0")/.."
 PORT=$(grep -E "^SERVICE_PORT=" .env 2>/dev/null | tail -1 | cut -d= -f2)
 API=http://localhost:${PORT:-8100}
-CHANNEL=default-europe
+# The CRM data lives on the suite channel of the selected test package (dataset role bdd_channel).
+CHANNEL=${CHANNEL:-$(make -s --no-print-directory dataset-role ROLE=bdd_channel 2>/dev/null)}
+[ -n "$CHANNEL" ] || { echo "no bdd_channel role in the selected test package: set CHANNEL=<channel idx>"; exit 1; }
 
 # The drafts of part A are written by the toolbox: an enabled toolbox that does not answer leaves every draft
 # failed while the rest goes green, so stop here; a disabled one leaves the review queue empty, so say so.
@@ -77,4 +84,5 @@ curl -s -X PUT -H "Authorization: Bearer $ADMIN" -H 'content-type: application/j
   "$API/api/communicator/v2/admin/$CHANNEL/policy/" | jq -c '{business_days_only, daily_cap, windows}'
 
 make -s health | tail -1
-echo "== done $(date +%T): log in to the CMS as manager / manager123 and open /crm"
+echo "== done $(date +%T): start the CMS on the suite channel: make cms-dev CMS_LEADS_CHANNEL=$CHANNEL"
+echo "   then log in as manager / manager123 and open /crm (back to the demo CRM: make cms-dev)"

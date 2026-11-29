@@ -12,7 +12,8 @@ import os
 from django.conf import settings
 from django.core.management import call_command
 
-CHANNEL = os.environ.get("MAIL_CHECK_CHANNEL", "default-europe")
+# The storefront channel (PWA_CHANNEL), passed by `make mail-check`.
+CHANNEL = os.environ["MAIL_CHECK_CHANNEL"]
 RECIPIENT = "mail-check@greenmail.test"
 TYPES = [
     "new_account",

@@ -84,7 +84,7 @@ services:
       AI_TOOLBOX_CHANNEL: ${AI_TOOLBOX_CHANNEL:-zeno-test}
       # Access gate mode (docker/settings_local.py): enforce | observe | off.
       ACCESS_GATE_MODE: ${ACCESS_GATE_MODE:-enforce}
-      # Outreach SMTP of channel default-europe (docker/settings_local.py); defaults = GreenMail.
+      # Outreach SMTP of every harness channel (ZENO_CHANNELS, docker/settings_local.py); defaults = GreenMail.
       OUTREACH_SMTP_HOST: ${OUTREACH_SMTP_HOST:-greenmail}
       OUTREACH_SMTP_PORT: ${OUTREACH_SMTP_PORT:-3025}
       OUTREACH_SMTP_USER: ${OUTREACH_SMTP_USER:-sandbox}
@@ -109,8 +109,9 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
-      # Emporium test package (make clone-tests) — seed scripts and QMS csv_path expect this path
-      - ${TESTS_PATH:-./repos/tests}/entirius-test-package-emporium:/entirius/test-package:ro
+      # The selected test package (TEST_PACKAGE, make clone-tests) — seed scripts and QMS csv_path expect this path.
+      # A mount is fixed when the container is created: a changed TEST_PACKAGE needs `make dev`.
+      - ${TESTS_PATH:-./repos/tests}/${TEST_PACKAGE:-entirius-test-package-1}:/entirius/test-package:ro
       # LEADS_IMPORT_TMP_DIR: the queued CSV import written here is read by the worker
       - leads_import_tmp:/tmp/django_leads
       - ./recipes:/entirius/recipes:ro
@@ -140,8 +141,14 @@ services:
         # on the host), so it has to be the host one — the container forwards that
         # port to the service (Dockerfile.pwa CMD).
         api_base_url: http://localhost:${SERVICE_PORT:-8100}
-        channel: ${PWA_CHANNEL:-default-europe}
-        checkout_key: ${CHECKOUT_API_KEY:-entirius-docker-checkout-dev-key-2026}
+        channel: ${PWA_CHANNEL:-sloik-pl}
+        checkout_key: ${CHECKOUT_API_KEY:-sloik-checkout-sloik-pl-dev-key}
+        # Lists are comma-separated (split in Dockerfile.pwa).
+        languages: ${PWA_LANGUAGES:-pl,en}
+        default_language: ${PWA_DEFAULT_LANGUAGE:-pl}
+        currencies: ${PWA_CURRENCIES:-pln}
+        default_currency: ${PWA_DEFAULT_CURRENCY:-pln}
+        menu_url_keys: ${PWA_MENU_URL_KEYS:-nastroje,okazje,pory-roku,kolekcje,zestawy,na-zamowienie,akcesoria,chwile-z-odzysku}
         newsletter_key: ${AGREEMENTS_API_KEY:-zeno-dev-only-newsletter-subscribe-key}
         stock_alerts_key: ${STOCK_ALERTS_API_KEY:-zeno-dev-only-stock-alerts-subscribe-key}
     profiles: [pwa]
@@ -164,7 +171,9 @@ services:
     environment:
       # SPA — the browser talks to the service host port directly.
       VUE_APP_API_URL: http://localhost:${SERVICE_PORT:-8100}
-      VUE_APP_CHANNEL: ${PWA_CHANNEL:-default-europe}
+      VUE_APP_CHANNEL: ${PWA_CHANNEL:-sloik-pl}
+      # The leads, communicator, siteintel, notifications and todo calls: the channel of the CRM data.
+      VUE_APP_LEADS_CHANNEL: ${CMS_LEADS_CHANNEL:-sloik-firmy}
       VUE_APP_PANELS: pages,pim,points
       VUE_APP_LANG: EN
     networks:
@@ -237,7 +246,7 @@ services:
     profiles: [service]
     command: ["python", "-m", "http.server", "8000", "--directory", "/entirius/test-package"]
     volumes:
-      - ${TESTS_PATH:-./repos/tests}/entirius-test-package-emporium:/entirius/test-package:ro
+      - ${TESTS_PATH:-./repos/tests}/${TEST_PACKAGE:-entirius-test-package-1}:/entirius/test-package:ro
     networks:
       - zeno
 
@@ -298,7 +307,7 @@ services:
       AI_TOOLBOX_CHANNEL: ${AI_TOOLBOX_CHANNEL:-zeno-test}
       # Access gate mode (docker/settings_local.py): enforce | observe | off.
       ACCESS_GATE_MODE: ${ACCESS_GATE_MODE:-enforce}
-      # Outreach SMTP of channel default-europe (docker/settings_local.py); defaults = GreenMail.
+      # Outreach SMTP of every harness channel (ZENO_CHANNELS, docker/settings_local.py); defaults = GreenMail.
       OUTREACH_SMTP_HOST: ${OUTREACH_SMTP_HOST:-greenmail}
       OUTREACH_SMTP_PORT: ${OUTREACH_SMTP_PORT:-3025}
       OUTREACH_SMTP_USER: ${OUTREACH_SMTP_USER:-sandbox}
@@ -317,7 +326,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
-      - ${TESTS_PATH:-./repos/tests}/entirius-test-package-emporium:/entirius/test-package:ro
+      - ${TESTS_PATH:-./repos/tests}/${TEST_PACKAGE:-entirius-test-package-1}:/entirius/test-package:ro
       - leads_import_tmp:/tmp/django_leads
       - ./recipes:/entirius/recipes:ro
     depends_on:
@@ -367,7 +376,7 @@ services:
       AI_TOOLBOX_CHANNEL: ${AI_TOOLBOX_CHANNEL:-zeno-test}
       # Access gate mode (docker/settings_local.py): enforce | observe | off.
       ACCESS_GATE_MODE: ${ACCESS_GATE_MODE:-enforce}
-      # Outreach SMTP of channel default-europe (docker/settings_local.py); defaults = GreenMail.
+      # Outreach SMTP of every harness channel (ZENO_CHANNELS, docker/settings_local.py); defaults = GreenMail.
       OUTREACH_SMTP_HOST: ${OUTREACH_SMTP_HOST:-greenmail}
       OUTREACH_SMTP_PORT: ${OUTREACH_SMTP_PORT:-3025}
       OUTREACH_SMTP_USER: ${OUTREACH_SMTP_USER:-sandbox}

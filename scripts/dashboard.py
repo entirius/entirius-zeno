@@ -131,7 +131,7 @@ def build():
   <table><tr><th>Package</th><th>Version</th><th>Branch</th></tr>{ed_rows}</table>
  </section>
  <section><h2>Test packages in <code>repos/tests/</code></h2><ul>{pkg_rows}</ul>
-  <div class="sub">Seed one with <code>make seed PACKAGE=&lt;name&gt;</code>; run <code>make bdd</code>.</div>
+  <div class="sub">The stack uses the one named by <code>TEST_PACKAGE</code> in <code>.env</code> (default <code>entirius-test-package-1</code>): <code>make seed</code>, <code>make bdd</code>.</div>
  </section>
  <section><h2>Baked packages ({len(baked)} from the index/lock)</h2>
   <details><summary class=sub>show</summary><table><tr><th>Package</th><th>Version</th></tr>{baked_rows}</table></details>

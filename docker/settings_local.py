@@ -78,6 +78,10 @@ SUPPLIER_BLOCK_PRIVATE_HOSTS = False
 # Same escape hatch for django_atlas source feeds (its own url_guard).
 ATLAS_BLOCK_PRIVATE_HOSTS = False
 
+# Storefront search forgives typos (pg_trgm). The threshold is the module default, written out.
+MATRIX_FUZZY_SEARCH = True
+MATRIX_FUZZY_SEARCH_THRESHOLD = 0.35
+
 # Lookup module (django_lookup): image embeddings from the in-network `embed` container
 # (make embed). Model/dim mirror .env — the HalfVectorField dimension must match EMBED_DIM.
 #
@@ -118,26 +122,32 @@ if _enabled("django_enrichment", "django_pim"):
 if _enabled("django_enrichment", "django_contentdb"):
     ENRICHMENT_ADAPTERS["contentdb"] = "django_contentdb.services.enrichment_adapter"
 
+# The Słoik demo carries 18 months of simulated history: price history and pricefighter decisions outlive the default.
+PRICE_HISTORY_RETENTION_DAYS = 730
+PRICEFIGHTER_DECISION_RETENTION_DAYS = 730
+
 # Leads platform — mail goes to the in-network GreenMail sandbox (make mail), never out.
 # django_email resolves SMTP per channel; the global EMAIL_HOST is the fallback for every sender except
 # django_communicator, which sends nothing without the channel's entry (`communicator.smtp` check).
-# The programme's channel idx is `default-europe` everywhere.
+# ZENO_CHANNELS: the channel idxs the harness configures per channel: the Słoik Chwil ones (demo `sloik-pl`, `sloik-eu`,
+# `sloik-firmy`; hidden BDD channel `sloik-bdd`) and `default-europe`, kept for a package that still uses that idx.
+# A package with another channel idx needs it added here.
+ZENO_CHANNELS = ("default-europe", "sloik-pl", "sloik-eu", "sloik-firmy", "sloik-bdd")
 EMAIL_HOST = "greenmail"
 EMAIL_PORT = 3025
 DEFAULT_FROM_EMAIL = "zeno@greenmail.test"
-# OUTREACH_SMTP_* in .env point the channel at a real server (a "sandbox canary": the channel stays in sandbox
+# OUTREACH_SMTP_* in .env point every channel at a real server (a "sandbox canary": the channels stay in sandbox
 # mode, so every mail still goes to its sandbox mailbox). Unset = GreenMail, the BDD baseline.
-EMAIL_SMTP_CONFIGURATION_CHANNELS = {
-    "default-europe": {
-        "EMAIL_HOST": config("OUTREACH_SMTP_HOST", default="greenmail"),
-        "EMAIL_PORT": config("OUTREACH_SMTP_PORT", default=3025, cast=int),
-        "EMAIL_HOST_USER": config("OUTREACH_SMTP_USER", default="sandbox"),
-        "EMAIL_HOST_PASSWORD": config("OUTREACH_SMTP_PASSWORD", default="sandbox"),
-        "EMAIL_USE_SSL": config("OUTREACH_SMTP_USE_SSL", default=False, cast=bool),
-        "EMAIL_USE_TLS": config("OUTREACH_SMTP_USE_TLS", default=False, cast=bool),
-        "DEFAULT_FROM_EMAIL": config("OUTREACH_SMTP_FROM", default="outreach@greenmail.test"),
-    }
+_OUTREACH_SMTP = {
+    "EMAIL_HOST": config("OUTREACH_SMTP_HOST", default="greenmail"),
+    "EMAIL_PORT": config("OUTREACH_SMTP_PORT", default=3025, cast=int),
+    "EMAIL_HOST_USER": config("OUTREACH_SMTP_USER", default="sandbox"),
+    "EMAIL_HOST_PASSWORD": config("OUTREACH_SMTP_PASSWORD", default="sandbox"),
+    "EMAIL_USE_SSL": config("OUTREACH_SMTP_USE_SSL", default=False, cast=bool),
+    "EMAIL_USE_TLS": config("OUTREACH_SMTP_USE_TLS", default=False, cast=bool),
+    "DEFAULT_FROM_EMAIL": config("OUTREACH_SMTP_FROM", default="outreach@greenmail.test"),
 }
+EMAIL_SMTP_CONFIGURATION_CHANNELS = {channel: dict(_OUTREACH_SMTP) for channel in ZENO_CHANNELS}
 
 
 class GreenMailBackend(_SmtpBackend):
@@ -157,7 +167,7 @@ EMAIL_BACKEND = "main.settings_local.GreenMailBackend"
 # A real server shares that entry with EVERY module on the channel (notifications, contact forms, accounts,
 # checkout …) — the communicator's sandbox mode alone would not stop them. So with a real host, every recipient of
 # every mail is rewritten to ZENO_MAIL_REDIRECT_TO at the transport; without it the service refuses to boot.
-if EMAIL_SMTP_CONFIGURATION_CHANNELS["default-europe"]["EMAIL_HOST"] != "greenmail":
+if _OUTREACH_SMTP["EMAIL_HOST"] != "greenmail":
     from django.core.exceptions import ImproperlyConfigured
 
     ZENO_MAIL_REDIRECT_TO = config("ZENO_MAIL_REDIRECT_TO", default="")
@@ -204,6 +214,13 @@ AI_TOOLBOX_CHANNEL = config("AI_TOOLBOX_CHANNEL", default="zeno-test")
 # call as a refused connection — `@toolbox-down` BDD simulates an outage without stopping the toolbox.
 AI_TOOLBOX_TEST_SWITCH = True
 
+# Checkout's test gateway (provider `test_gateway`): counts as an online gateway, never calls a payment provider.
+# Allowed only with this setting and a non-production ENVIRONMENT; the `@order-mail` online-payment scenarios use it.
+CHECKOUT_TEST_GATEWAY = True
+# The cart lists a gift rule it does not qualify for yet, with the amount missing: the storefront's "add X more to get a
+# gift" hint (and its e2e) needs it; off by default in checkout.
+SHOW_INVALID_GRATIS = True
+
 # Leads platform: rotation, retention and form consent keys the funnel relies on.
 LEADS_ROTATION_MAX = 2
 LEADS_RETENTION_DAYS = 180
@@ -237,8 +254,9 @@ CELERY_BEAT_SCHEDULE = {
     "todo-remind-due": {"task": "django_todo.remind_due", "schedule": 900},
     # Work queue: expired leases back to the queue, stalled work escalated, consumers restarted after a crash.
     "enrichment-reap": {"task": "enrichment.reap", "schedule": 60},
-    # Back-in-stock alerts: the restock check and the daily retention (BDD runs the check itself).
-    "stock-alerts-check": {"task": "django_stock_alerts.check", "schedule": 300},
+    # Back-in-stock alerts: the daily retention only. The restock check is NOT on the beat here: fired into the
+    # wave scenario of @stock-alerts it sends the next wave early (2 of 4 re-runnable runs failed on 2026-11-28). The
+    # suite and the storefront e2e run the check themselves; by hand: the task `django_stock_alerts.check`.
     "stock-alerts-retention": {"task": "django_stock_alerts.retention", "schedule": crontab(hour=3, minute=30)},
 }
 # An entry stays only when the app of its task is enabled. Most task names are `django_<x>.…`; the enrichment
@@ -297,11 +315,16 @@ if _enabled("django_agreements"):
 # unset, they go out without a picture.
 EMAIL_MEDIA_BASE_URL = config("EMAIL_MEDIA_BASE_URL", default="http://localhost:8100/")
 
-# Back-in-stock alerts (django_stock_alerts): the e-mail links point at the storefront. The zeno storefront serves the
-# default profile only, whose addresses carry no country segment, so the templates leave {country} out.
+# Back-in-stock alerts (django_stock_alerts): the e-mail links point at the storefront. They use the storefront's
+# `default` profile, whose addresses carry no country segment (the `pl` profile's carry `/pl/`), so the
+# templates leave {country} out.
 if _enabled("django_stock_alerts"):
-    STOCK_ALERTS_PRODUCT_URL = {"default-europe": f"{STOREFRONT_BASE_URL}/product/{{url_key}}?variant={{sku}}"}
-    STOCK_ALERTS_CANCEL_URL = {"default-europe": f"{STOREFRONT_BASE_URL}/stock-alert/cancel?token={{token}}"}
+    STOCK_ALERTS_PRODUCT_URL = {
+        channel: f"{STOREFRONT_BASE_URL}/product/{{url_key}}?variant={{sku}}" for channel in ZENO_CHANNELS
+    }
+    STOCK_ALERTS_CANCEL_URL = {
+        channel: f"{STOREFRONT_BASE_URL}/stock-alert/cancel?token={{token}}" for channel in ZENO_CHANNELS
+    }
     # Two people per available piece and wave: a wave is testable with three requests and one piece.
     STOCK_ALERTS_WAVE_FACTOR = 2
     # The key a storefront sends to stock-alerts/v2/<channel>/subscriptions/ (zeno dev-only value; compose passes it to

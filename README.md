@@ -9,7 +9,8 @@ from the platform repositories on GitHub.
 - Builds the backend, the storefront and the admin CMS from their GitHub repositories over https: no SSH key, no `gh`.
 - Starts the backend with PostgreSQL, Redis, RabbitMQ, a Celery worker and beat, and a mail sandbox that catches
   every mail the stack sends.
-- Seeds a demo shop from the Emporium test package and runs its BDD and Playwright suites against the live stack.
+- Seeds the Słoik Chwil demo shop from the test package (catalogue, CRM, a price-watching market, promotions, an AI
+  enrichment queue, delivery points, contact forms) and runs its BDD and Playwright suites against the live stack.
 - Runs a developer stack that mounts local clones of the service and its modules, with hot reload.
 - Prints the URL and port of every running service, read from the live containers.
 
@@ -28,13 +29,13 @@ cd entirius-zeno
 make setup
 ```
 
-`make setup` checks the prerequisites, clones the test package, builds the service image, starts the stack, the mail
+`make setup` checks the prerequisites, clones the test package (private repository: `git` over https needs your GitHub credentials), builds the service image, starts the stack, the mail
 sandbox and both frontends, checks the AI toolbox, seeds the database and prints the URLs and logins:
 
 | What | URL | Login |
 |---|---|---|
 | Backend API, Django admin (`/admin/`), Swagger UI (`/api/schema/swagger-ui/`) | http://localhost:8100/ | `admin` / `admin123` |
-| Storefront | http://localhost:3100/ | — |
+| Storefront (Słoik Chwil, channel `sloik-pl`) | http://localhost:3100/ | — |
 | Admin CMS | http://localhost:8180/ | `admin` / `admin123` |
 | Zeno Suite dashboard | http://localhost:8200/ | — |
 | Mail sandbox (REST) | http://localhost:8380/ | `sandbox` / `sandbox` |
@@ -76,7 +77,7 @@ access ships in the service lock since service 4.0.0.
 
 The harness runs the backend service with the test package's demo data, and the two frontends next to it:
 [entirius-service-volkanos](https://github.com/entirius/entirius-service-volkanos) ·
-[entirius-test-package-emporium](https://github.com/entirius/entirius-test-package-emporium) ·
+[entirius-test-package-1](https://github.com/entirius/entirius-test-package-1) (Słoik Chwil, private) ·
 [entirius-pwa-cms](https://github.com/entirius/entirius-pwa-cms) ·
 [entirius-pwa-storefront](https://github.com/entirius/entirius-pwa-storefront)
 

@@ -16,14 +16,27 @@ RUNNER_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 source "$RUNNER_DIR/lib.sh"
 PLANS_DIR=${PLANS_DIR:-todo/leads-platform/dev-plans} load_env
 API=http://localhost:$(sed -n 's/^SERVICE_PORT=//p' "$ZENO_ROOT/.env" 2>/dev/null | tail -1 | grep . || echo 8100)
-CHANNEL=default-europe
 ACCEPT_DOMAIN=example-shop-5.test
 ACCEPT=${ACCEPT:-leads-funnel}
 ACCEPT_PROMPT=$RUNNER_DIR/prompts/accept/$ACCEPT.md
+# The CRM data lives on the suite channel of the selected test package (dataset role bdd_channel); a package without
+# dataset roles needs CHANNEL=<idx>. The CMS shows that channel in its CRM screens only when it was started with
+# CMS_LEADS_CHANNEL=$CHANNEL (the default is the demo CRM channel): leads-* scenarios check the running container.
+CHANNEL=${CHANNEL:-$(make -s --no-print-directory -C "$ZENO_ROOT" dataset-role ROLE=bdd_channel 2>/dev/null || true)}
+[[ -n $CHANNEL ]] || die "no bdd_channel role in the selected test package: set CHANNEL=<channel idx>"
 
 env_value() { # key default → value from the zeno .env (never sourced: it is not ours to execute)
   local v; v=$(sed -n "s/^$1=//p" "$ZENO_ROOT/.env" 2>/dev/null | tail -1)
   echo "${v:-$2}"
+}
+
+cms_leads_channel_check() { # → dies unless the running CMS container's VUE_APP_LEADS_CHANNEL is the walk's channel
+  local container have
+  container=$(env_value COMPOSE_PROJECT_NAME entirius-zeno)-cms-1
+  have=$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$container" 2>/dev/null |
+    sed -n 's/^VUE_APP_LEADS_CHANNEL=//p') || true
+  [[ -n $have ]] || die "no running CMS container $container: start it with: make cms-dev CMS_LEADS_CHANNEL=$CHANNEL"
+  [[ $have == "$CHANNEL" ]] || die "the CMS shows the CRM of channel $have, the walk needs $CHANNEL: run: make cms-dev CMS_LEADS_CHANNEL=$CHANNEL"
 }
 
 blockers_found() { # report → 0 when the Blockers section holds at least one list item
@@ -48,10 +61,19 @@ setup_draft() { # → company name; one review_required draft on the seeded funn
   jq -r .name <<<"$company"
 }
 
+ai_studio_context() { # the package's bdd_ai_* roles (SKUs on the suite channel), resolved here so the prompt names no product
+  local role
+  for role in bdd_ai_drawer_sku bdd_ai_bulk_skus bdd_ai_profile_sku; do
+    printf -- '- %s: %s\n' "$role" "$(make -s --no-print-directory -C "$ZENO_ROOT" dataset-role ROLE=$role 2>/dev/null || true)"
+  done
+}
+
 build_accept_prompt() { # run-dir company → stdout
   cat "$RUNNER_DIR/roles/ux-tester.md"
   printf '\n'; cat "$ACCEPT_PROMPT"
   printf '\n---\n## Run context\n- Scenario: %s\n- Run directory (report + screenshots): %s\n- Zeno root: %s\n- Setup: %s\n' "$ACCEPT" "$1" "$ZENO_ROOT" "$2"
+  printf -- '- Channel: %s\n' "$CHANNEL"
+  if [[ $ACCEPT == ai-studio ]]; then ai_studio_context; fi
   printf -- '- CMS login: %s / %s\n' "$(env_value ADMIN_USERNAME admin)" "$(env_value ADMIN_PASSWORD admin123)"
   untrusted "URLs (make urls)" "$(make -s -C "$ZENO_ROOT" urls 2>&1)"
   # shellcheck disable=SC2016
@@ -86,6 +108,7 @@ main() {
   local dir company changes rc=0
   [[ $ACCEPT =~ ^[a-z0-9-]+$ && -f $ACCEPT_PROMPT ]] || die "unknown acceptance scenario: $ACCEPT (no $ACCEPT_PROMPT)"
   guards_ok || exit 1
+  [[ $ACCEPT == leads-* ]] && cms_leads_channel_check
   dir=$STATE_DIR/accept/$(date +%Y%m%d-%H%M%S)
   mkdir -p "$dir" "$(role_workdir ux-tester)"
   if [[ $ACCEPT == leads-funnel ]]; then company=$(setup_draft); else company="none (scenario data comes from the seed)"; fi

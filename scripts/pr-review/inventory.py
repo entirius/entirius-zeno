@@ -83,6 +83,8 @@ def sync_clone(repo: Path) -> str:
         return "dirty"
     target = target_branch(repo)
     if git(repo, "branch", "--show-current") != target:
+        if target != "develop":
+            return "no develop on origin"
         if not git(repo, "branch", "-r", "--contains", "HEAD"):
             return "commits origin lacks"
         git(repo, "checkout", "-q", target)
