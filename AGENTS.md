@@ -72,18 +72,19 @@ No application code lives here — compose + Makefile + Dockerfile only.
 
 ## Green baselines
 
-Measured on the Słoik Chwil package (`entirius-test-package-1` @ 2a03931, dev mode, modules on `develop`, AI toolbox 0.2.1
-with fake models). Every number comes from a run, never from a calculation; re-measure after a change to the package.
+Measured on the Słoik Chwil package (`entirius-test-package-1`, dev mode, modules on `develop`, AI toolbox 0.2.1 with fake
+models): the seed, `make bdd`, `TAGS=-@oneshot`, `@crm` and `@order-mail` rows @ 9deaaa1, the other rows @ 2a03931 (before four
+scenarios that waited for module fixes were unblocked; a row says so where its number depends on them). Every number comes from a run, never from a calculation; re-measure after a change to the package.
 
 | Gate | Expected | Takes |
 |---|---|---|
-| `make seed` (fresh stack, `worker` up, `make mail`) | `SEED OK`, 1 skipped (Simulated History), 0 warnings; `CONTENT OK`, `DEMO MODULES OK`, `OVERLAY OK`, `OVERLAY MODULES OK`, `SEED CHECK OK` (measured 2026-11-29) | ~14.5 min (858–873 s) |
+| `make seed` (fresh stack, `worker` up, `make mail`) | `SEED OK`, 1 skipped (Simulated History), 0 warnings; `CONTENT OK`, `DEMO MODULES OK`, `OVERLAY OK`, `OVERLAY MODULES OK`, `SEED CHECK OK` (measured 2026-11-29) | ~14.5 min (851–873 s) |
 | `make seed SIMULATE=1` (as above; adds the simulated history as the last step) | `SEED OK`, 0 skipped, 0 warnings, `SIMULATION OK`; `check-simulation` green, a full `RESET=1` reproduces the hashes (measured 2026-11-29) | ~17 min (1024 s; the simulation 164 s) |
-| `make bdd` (dev mode, fresh seed, `make mail`, toolbox up) | 1415 passed / 0 failed / 19 skipped (15 `@spec-first`, 4 `@blocked-by-module`; measured 2026-11-29, the same on a seed with `SIMULATE=1`) | ~6.5 min |
-| `make bdd` (dev mode, fresh seed, `make mail`, `make dev AI_TOOLBOX_ENABLED=0`) | 1401 passed / 0 failed / 33 skipped (`@needs-toolbox` skipped; measured 2026-11-29) | ~6.5 min |
-| `make bdd TAGS=-@oneshot` (dev mode, run twice in a row on the database of a full run, `make mail`) | 1391 passed / 0 failed / 43 skipped, twice (measured 2026-11-29) | ~6 min each |
-| `make bdd TAGS=@crm` (dev mode, fresh seed, `make mail`; twice in a row on one database) | 79 passed / 0 failed / 1 skipped (`@blocked-by-module`), twice (measured 2026-11-29) | ~1 min |
-| `make bdd TAGS=@order-mail` (dev mode, fresh seed, `make mail`; twice in a row on one database; three scenarios are `@blocked-by-module`) | 9 passed / 0 failed / 3 skipped, twice (measured 2026-11-29) | ~8 s |
+| `make bdd` (dev mode, fresh seed, `make mail`, toolbox up) | 1419 passed / 0 failed / 15 skipped (all `@spec-first`; measured 2026-11-29; a seed with `SIMULATE=1` gave the same result as a plain seed on 2a03931, 1415 / 0 / 19, not re-measured) | ~7 min |
+| `make bdd` (dev mode, fresh seed, `make mail`, `make dev AI_TOOLBOX_ENABLED=0`) | 1401 passed / 0 failed / 33 skipped (`@needs-toolbox` skipped; measured 2026-11-29 on 2a03931, with four scenarios still blocked: not re-measured since) | ~6.5 min |
+| `make bdd TAGS=-@oneshot` (dev mode, run twice in a row on the database of a full run, `make mail`) | 1395 passed / 0 failed / 39 skipped, twice (measured 2026-11-29) | ~6.5 min each |
+| `make bdd TAGS=@crm` (dev mode, fresh seed, `make mail`; twice in a row on one database) | 80 passed / 0 failed / 0 skipped, twice (measured 2026-11-29) | ~1 min |
+| `make bdd TAGS=@order-mail` (dev mode, fresh seed, `make mail`; twice in a row on one database; the three online-payment scenarios need `CHECKOUT_TEST_GATEWAY`, set in `docker/settings_local.py`) | 12 passed / 0 failed / 0 skipped, twice (measured 2026-11-29) | ~11 s |
 | `make bdd TAGS=@stock-alerts` (dev mode, fresh seed, `make mail`; twice in a row on one database) | 13 passed, twice (measured 2026-11-29) | ~1 min 45 s |
 | `make bdd TAGS=@access` (dev mode, seed with the access users, after the full run; `TAGS=@access-security` alone as well) | 552 passed (`TAGS=@access-security` alone: 507 passed; measured 2026-11-29) | ~1 min 15 s |
 | `make bdd TAGS=@funnel` (fresh seed, toolbox up) | 9 passed (measured 2026-11-29) | ~6 s |
@@ -153,8 +154,10 @@ Zeno is the harness — most bugs found here are fixed elsewhere:
 - The seed's warehouse backfill runs with QMS's Matrix receiver (`qms.matrix_enqueue`) disconnected: connected, it would queue
   one read-model fill per product (about 500, half an hour); the seed check rebuilds the read model once anyway. The seed
   stops when the receiver is not there.
-- Three `@order-mail` scenarios (online payment unpaid, confirmed by an admin, canceled unpaid) are `@blocked-by-module`: every
-  online gateway of checkout calls its provider, none is offline. They stay out of every make target.
+- Three `@order-mail` scenarios (online payment unpaid, confirmed by an admin, canceled unpaid) pay by checkout's test gateway
+  (provider `test_gateway`: counts as an online gateway, never calls a payment provider, moves no money). Checkout allows it only
+  with `CHECKOUT_TEST_GATEWAY = True` (`docker/settings_local.py`) and `ENVIRONMENT` one of `development`, `local`, `test`; the
+  package seeds one such method on the hidden `sloik-bdd` channel and its overlay check fails the seed if another channel has one.
 - A recipe is chosen at `make init` and lives in `.env`; measure recipes on an isolated stack
   (`make stranger-run RECIPE=…`), never by switching the main stack.
 - The service, worker and beat containers read `recipes/` through a mount: after pulling a tree that adds it, a

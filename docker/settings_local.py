@@ -214,6 +214,10 @@ AI_TOOLBOX_CHANNEL = config("AI_TOOLBOX_CHANNEL", default="zeno-test")
 # call as a refused connection — `@toolbox-down` BDD simulates an outage without stopping the toolbox.
 AI_TOOLBOX_TEST_SWITCH = True
 
+# Checkout's test gateway (provider `test_gateway`): counts as an online gateway, never calls a payment provider.
+# Allowed only with this setting and a non-production ENVIRONMENT; the `@order-mail` online-payment scenarios use it.
+CHECKOUT_TEST_GATEWAY = True
+
 # Leads platform: rotation, retention and form consent keys the funnel relies on.
 LEADS_ROTATION_MAX = 2
 LEADS_RETENTION_DAYS = 180
