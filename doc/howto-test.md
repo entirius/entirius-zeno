@@ -47,8 +47,19 @@ GreenMail (`make mail`). A 500 on signup means the setting is missing. The passw
 `/reset-password`); a staff account gets `CMS_RESET_PASSWORD_REDIRECT_URL` instead (default the CMS's
 `/password-reset`).
 
-The seed prints step timers (`[65s] Step 2: Load Fixtures`) and ends with `SEED OK in Ns` —
-if it dies it names the failed step (`SEED FAILED (exit N) during: ...`).
+The seed prints step timers (`[65s] Step 2: Load Fixtures`) and ends with `SEED OK in Ns (…)` —
+if it dies it names the failed step (`SEED FAILED (exit N) during: ...`). Before that line its checks print
+`SEED CHECK OK`, `OVERLAY OK`, `OVERLAY MODULES OK`, `DEMO MODULES OK` and `CONTENT OK`; a difference is a
+`… MISMATCH` line of the same name and a data bug in the package. A `skipped:` line is a named skip (a module the
+recipe leaves out); the summary counts them.
+
+`make seed SIMULATE=1` adds 18 months of simulated history as the last step: the shop (customers, carts, orders,
+returns, reviews, price history) and the CRM, consents, notifications and market phases. What each phase writes and
+how to run one alone: the package README, § Simulated history.
+
+The demo market's feeds are read from `DEMO_FEEDS_BASE_URL` of the `make seed` environment (default: the `fixtures`
+container). When the first feed does not answer, the seed prints one `skipped: demo market (…)` line and leaves the
+whole market out; it does not fail.
 
 ## Running the BDD suite
 
@@ -66,6 +77,10 @@ dataset roles (`{dataset.<role>}` in the feature files), not literals. The suite
 `make bdd` and `make e2e` run on the host and need `uv`; `make e2e` (Playwright, storefront +
 CMS) also needs its browser once:
 `cd repos/tests/entirius-test-package-1 && uv run --extra e2e playwright install chromium`.
+`make e2e` passes the AI toolbox address to the browser tests as `TOOLBOX_URL` (from `AI_TOOLBOX_BASE_URL`, with
+`host.docker.internal` read as `localhost`). On AI toolbox 0.2.1 nine AI Studio browser tests fail and two skip: the
+fake provider answers plain text to a JSON schema and the toolbox has no media or SEO app (`docs/e2e-ai-studio.md` of
+the package). Toolbox 0.5 is expected to pass them.
 
 Two tags are excluded by default (see the test repo README):
 `@spec-first` (scenarios written ahead of their module) and `@blocked-by-module`
@@ -81,10 +96,6 @@ make bdd
 
 A scenario that carries `@oneshot` consumes a seeded row and fails on a database a full run has used (the module tags
 `@lookup-oneshot`, `@leads-oneshot` with all of `@funnel`, `@communicator-oneshot` and `@toolbox-oneshot` stand beside
-it); everything else passes again. After a full run, `make bdd TAGS=-@oneshot` is the part you may repeat.
-
-A scenario that carries `@oneshot` consumes a seeded row and fails on a database a full run has used (the module
-tags `@lookup-oneshot`, `@leads-oneshot` with all of `@funnel`, `@communicator-oneshot`, `@toolbox-oneshot` stand beside
 it); everything else passes again. After a full run, `make bdd TAGS=-@oneshot` is the part you may repeat.
 
 ## Lookup / dedup
@@ -208,11 +219,32 @@ for the old name in older notes and branches. It is a synthetic shop in two laye
 
 - `demo`: three channels, `sloik-pl` (PLN, the one the storefront and the CMS open on), `sloik-eu` (EUR, four languages)
   and `sloik-firmy` (B2B, PLN); the whole catalogue (212 product rows in `sloik-pl` and `sloik-eu`, 62 in `sloik-firmy`)
-  with categories, attributes, translations, prices, stock, demo content and staff.
+  with categories, attributes, translations, prices, stock, demo content and staff. Its hooks add the module data below.
 - `test-overlay`: the edge data of the BDD suite: the hidden channel `sloik-bdd` (en, EUR), the hidden category branch
   `zz-bdd*`, 36 `BDD-*` products, the `TEST_*` discount rules, supplier and atlas feeds, the CRM rows, the lookup
   fixtures (60 PIM + 60 atlas rows, 120 photos, 240 labelled pairs).
-- `SIMULATE=1` adds 18 months of simulated history (customers, carts, orders, returns, reviews, price history).
+
+After `make seed` you can open, in the CMS (`http://localhost:8180`):
+
+| What | Where in the CMS |
+|---|---|
+| The demo CRM on `sloik-firmy`: twelve companies with contacts, owners, deals, tasks, bell entries and site audits | `/crm` (Today, Companies, Deals) |
+| The demo market: collectors and competitors as sources with one feed run each | `/atlas`, `/atlas/review`, `/atlas/find` |
+| Price position over that market: costs, bounds, rules, competitor prices, two applied decisions | `/pricefighter/gap`, `/pricefighter/strategies`, `/pricefighter/history` |
+| The `SLOIK_*` discount rules: welcome code, event codes, gift, B2B quantity steps | `/promo/list` |
+| The Enricher: the company profile and a queue of 23 pending text proposals for `sloik-pl` | `/enrichment`, `/enrichment/settings/profile` |
+| Quality gaps: findings for every demo product, pictures without alt text flagged by the gap rule | `/pim/products`, `/pim/gap-definitions` |
+| Delivery points of six types | `/points/list` |
+| Contact forms: the form types, notification and lead rules (submissions come with `SIMULATE=1`) | `/forms/list`, `/forms/leads` |
+| The cookie banner (definition `cookie-banner`, published in four languages) | `/agreements/list` |
+| Back-in-stock: waiting requests on `SC-DOM-001-X-ZLO` | `/stock-alerts` |
+
+On the storefront (`http://localhost:3100`, `sloik-pl`): the back-in-stock form on the sold-out variants of the
+configurable `SC-DOM-001` (url key `przytulenie`). The munin registry hides the integrations the demo
+never configures, so they are missing from the CMS menu. Roles, SKUs and counts are in `package/demo/dataset.toml`
+and `docs/e2e-shop.md` of the package.
+
+`SIMULATE=1` adds the simulated history described above.
 
 The package is private on GitHub: `make clone-tests` over https needs credentials. Dataset details, the seed
 pipeline and the roles: `repos/tests/entirius-test-package-1/README.md` and `package/README.md`.

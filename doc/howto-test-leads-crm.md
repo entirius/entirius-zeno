@@ -84,10 +84,13 @@ To see the demo CRM again: `make cms-dev` (a `CMS_LEADS_CHANNEL` line in `.env` 
 another channel.
 
 What the script still assumes: the companies `Example Shop 2` to `Example Shop 4` and one open deal exist (the overlay
-fixture `88-leads.nk.yaml` and the `@crm` run create them), the logins `manager` and `admin` with their dev passwords,
-and the walk below was written against an earlier dataset: the person names of the salespeople, the counts
-(five tasks "Due now") and the sample names in the import file are not re-measured on this package. A difference
-in that data is a note for this guide, not a finding about the CRM.
+fixture `88-leads.nk.yaml` and the `@crm` run create them; the hook `76-crm.py` makes `manager` their owner), the
+logins `manager` and `admin` with their dev passwords (`<username>123`, `seed-access.py`), the deal currency EUR (the
+channel's `default_currency`) and the names of the staff: `manager` is Hanna Nowicka, `editor` Tomasz Wrona, `viewer`
+Iga Sowa. Five of the script's six tasks are due today or earlier, which is the "five tasks" of part A1. What the walk
+says about the rest of the `@crm` data (the numbers in the names of "BDD …" companies, the company with "2
+conversations", the dates of the out-of-office reply) depends on what that run leaves behind and is not checked here;
+a difference there is a note for this guide, not a finding about the CRM.
 
 A clean start at any time: `scripts/crm-walk-data.sh` again. Tasks and the send window only, on the data that is
 there: `SEED=0 scripts/crm-walk-data.sh`.
@@ -95,10 +98,10 @@ there: `SEED=0 scripts/crm-walk-data.sh`.
 | What | Where |
 |---|---|
 | Panel | http://localhost:8180/crm |
-| Salesperson | `manager` / `manager123` (mailbox `sales1@greenmail.test`; the seed gives the user a fictional name) |
-| Second salesperson | `editor` / `editor123` (mailbox `sales2@greenmail.test`) |
+| Salesperson | `manager` / `manager123` (Hanna Nowicka; mailbox `sales1@greenmail.test`) |
+| Second salesperson | `editor` / `editor123` (Tomasz Wrona; mailbox `sales2@greenmail.test`) |
 | Administrator | `admin` / `admin123` |
-| Read-only | `viewer` / `viewer123` |
+| Read-only | `viewer` / `viewer123` (Iga Sowa) |
 | Sent mail | `make mail-look`, then http://localhost:8125 |
 | Interface language | user menu, top right: English / Polski (the scenario uses the English labels) |
 | Phone | the browser's device view at 390 × 844 |
@@ -170,7 +173,7 @@ not come back): for a second pass run `scripts/crm-walk-data.sh` again.
 4. `make mail-look` → within two minutes the mail is in the sandbox, from `sales1@greenmail.test`, with the legal
    footer and the unsubscribe headers.
 5. The card of the skipped draft's company (Companies → All) → History: one closed line "Draft skipped by
-   <the name of `manager`> · <the time of the skip>".
+   Hanna Nowicka (`manager`) · <the time of the skip>".
 
 **A3. Replies** (Inbox → Replies; a row carries the reply type)
 1. **Out of office** → the bubble says "Back on 05/10/2026" and "Next: the sequence resumes on 06/10/2026".
@@ -200,7 +203,7 @@ not come back): for a second pass run `scripts/crm-walk-data.sh` again.
    the field.
 
 **A6. Deals**
-1. Card of Example Shop 4 → Deals → **Open deal**: the title is the company's name, the currency PLN, no stage
+1. Card of Example Shop 4 → Deals → **Open deal**: the title is the company's name, the currency EUR, no stage
    field → the deal card, in the first open stage.
 2. **Mark won** → "Won". The ⋮ menu → **Archive** → "Archived", the only action is Restore, the details are
    read-only.

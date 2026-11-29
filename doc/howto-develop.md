@@ -151,10 +151,10 @@ entirius-zeno/
 | `make pwa` / `make cms` / `make frontends` | Start the storefront, the admin CMS, or both (built from GitHub) |
 | `make mail` | Start the GreenMail mail sandbox and wait until it is ready |
 | `make clone-tests` | Clone the selected test package (`TEST_PACKAGE`; data + BDD, private repository) into `repos/tests/` |
-| `make seed` | Seed the service with the selected test package (fixtures + import pipeline); `DEMO_ONLY=1`, `PACKAGE_LAYERS=<list>`, `SIMULATE=1` |
+| `make seed` | Seed the service with the selected test package (fixtures + import pipeline); `DEMO_ONLY=1`, `PACKAGE_LAYERS=<list>`, `SIMULATE=1` (adds simulated shop, CRM and market history; package README § Simulated history) |
 | `make dataset-role ROLE=<role>` | Print one dataset role of the selected package (`ROLE=bdd_channel`) |
 | `make bdd` | Run the BDD suite of the selected package against the running service (`TAGS=@tag` optional; `TAGS=-@oneshot` = the re-runnable part) |
-| `make e2e` | Run the package's Playwright e2e (storefront + CMS) against the running frontends |
+| `make e2e` | Run the package's Playwright e2e (storefront + CMS) against the running frontends; passes `TOOLBOX_URL` (from `AI_TOOLBOX_BASE_URL`) to the AI Studio tests |
 | `make clean` | Remove containers and volumes |
 
 ## Configuration (.env)
@@ -168,7 +168,7 @@ entirius-zeno/
 | `PWA_PORT` / `CMS_PORT` / `DASHBOARD_PORT` | `3100` / `8180` / `8200` | Host ports for storefront, CMS, Zeno Suite |
 | `TEST_PACKAGE` | `entirius-test-package-1` | Directory under `repos/tests/` that `seed`, `bdd`, `e2e` and the container mounts use; a changed value needs `make dev` |
 | `PWA_CHANNEL` | `sloik-pl` | Channel the storefront serves and the CMS edits (the demo channel of the package) |
-| `CMS_LEADS_CHANNEL` | `sloik-firmy` | Channel of the CMS panels of the leads family (CRM): the demo CRM (role `crm_channel`). The suite's CRM test data is on `sloik-eu` (role `bdd_channel`): `make cms-dev CMS_LEADS_CHANNEL=sloik-eu` shows it |
+| `CMS_LEADS_CHANNEL` | `sloik-firmy` | Channel of the CMS panels of the leads family (CRM): the demo CRM (role `crm_channel`). The suite's CRM test data is on `sloik-eu` (role `bdd_channel`): `make cms-dev CMS_LEADS_CHANNEL=$(make -s dataset-role ROLE=bdd_channel)` shows it (the CRM walk and `make e2e-accept` need that) |
 | `CHECKOUT_API_KEY` | `sloik-checkout-sloik-pl-dev-key` | Checkout key baked into the storefront; the demo layer's `50-checkout` fixture defines the key of `sloik-pl` |
 | `PWA_LANGUAGES`, `PWA_DEFAULT_LANGUAGE`, `PWA_CURRENCIES`, `PWA_DEFAULT_CURRENCY` | `pl,en`, `pl`, `pln`, `pln` | Languages and currencies of the storefront's `default` country profile (baked: `make pwa`) |
 | `PWA_MENU_URL_KEYS` | the root categories of the shop | `url_key`s of the menu's root categories (baked: `make pwa`) |

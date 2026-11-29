@@ -9,7 +9,8 @@ from the platform repositories on GitHub.
 - Builds the backend, the storefront and the admin CMS from their GitHub repositories over https: no SSH key, no `gh`.
 - Starts the backend with PostgreSQL, Redis, RabbitMQ, a Celery worker and beat, and a mail sandbox that catches
   every mail the stack sends.
-- Seeds the Słoik Chwil demo shop from the test package and runs its BDD and Playwright suites against the live stack.
+- Seeds the Słoik Chwil demo shop from the test package (catalogue, CRM, a price-watching market, promotions, an AI
+  enrichment queue, delivery points, contact forms) and runs its BDD and Playwright suites against the live stack.
 - Runs a developer stack that mounts local clones of the service and its modules, with hot reload.
 - Prints the URL and port of every running service, read from the live containers.
 
