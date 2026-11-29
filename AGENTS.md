@@ -72,34 +72,34 @@ No application code lives here — compose + Makefile + Dockerfile only.
 
 ## Green baselines
 
-Nothing below is measured on the Słoik Chwil package yet: `TBD-MEASURE` marks a cell to fill from a real run on a fresh
-`make seed`, never from a calculation.
+Measured on the Słoik Chwil package (`entirius-test-package-1` @ 2a03931, dev mode, modules on `develop`, AI toolbox 0.2.1
+with fake models). Every number comes from a run, never from a calculation; re-measure after a change to the package.
 
 | Gate | Expected | Takes |
 |---|---|---|
-| `make seed` (fresh stack, `worker` up, `make mail`) | TBD-MEASURE `SEED OK` | TBD-MEASURE |
-| `make seed SIMULATE=1` (as above; adds the simulated history as the last step) | TBD-MEASURE `SEED OK` | TBD-MEASURE |
-| `make bdd` (dev mode, fresh seed, `make mail`, toolbox up) | TBD-MEASURE | TBD-MEASURE |
-| `make bdd` (dev mode, fresh seed, `make mail`, `make dev AI_TOOLBOX_ENABLED=0`) | TBD-MEASURE (`@needs-toolbox` skipped) | TBD-MEASURE |
-| `make bdd TAGS=-@oneshot` (dev mode, run twice in a row on the database of a full run, `make mail`) | TBD-MEASURE | TBD-MEASURE |
-| `make bdd TAGS=@crm` (dev mode, fresh seed, `make mail`; twice in a row on one database) | TBD-MEASURE | TBD-MEASURE |
-| `make bdd TAGS=@order-mail` (dev mode, fresh seed, `make mail`; twice in a row on one database; three scenarios are `@blocked-by-module`) | TBD-MEASURE | TBD-MEASURE |
-| `make bdd TAGS=@stock-alerts` (dev mode, fresh seed, `make mail`; twice in a row on one database) | TBD-MEASURE | TBD-MEASURE |
-| `make bdd TAGS=@access` (dev mode, seed with the access users, after the full run; `TAGS=@access-security` alone as well) | TBD-MEASURE | TBD-MEASURE |
-| `make bdd TAGS=@funnel` (fresh seed, toolbox up) | TBD-MEASURE | TBD-MEASURE |
-| `make bdd TAGS=@toolbox-down` (fresh seed, toolbox up) | TBD-MEASURE | TBD-MEASURE |
-| `make bdd TAGS=@harness` (`make mail`) | TBD-MEASURE | TBD-MEASURE |
-| `make mail-check` (`make mail`) | TBD-MEASURE (HTML messages checked, outside the allowlist) | TBD-MEASURE |
-| `make e2e` (frontends up, built for `sloik-pl`; `make mail`) | TBD-MEASURE | TBD-MEASURE |
-| `make e2e E2E_ARGS="e2e/storefront e2e/mail"` (`make pwa`, `make mail`, fresh seed; the back-in-stock test needs the demo hook `30-stock-alerts.py`, `docs/e2e-shop.md` of the package) | TBD-MEASURE | TBD-MEASURE |
-| `make e2e-funnel` (`make cms-dev`, after `make bdd TAGS=@funnel` on a fresh seed, `make mail`) | TBD-MEASURE (iPhone 14, then desktop) | TBD-MEASURE |
-| `make e2e E2E_ARGS="e2e/cms/ -k ai_studio"` (`make cms-dev`, fake toolbox; 9 failed on AI toolbox 0.2.1, `docs/e2e-ai-studio.md` of the package) | TBD-MEASURE | TBD-MEASURE |
-| `make e2e-accept` (after `make e2e-funnel`, `make runner-init`, `make cms-dev CMS_LEADS_CHANNEL=<bdd_channel>`; `ACCEPT=leads-funnel` or a `leads-crm*` scenario) | TBD-MEASURE (exit 0, `report.md` with no item under `## Blockers`) | TBD-MEASURE |
+| `make seed` (fresh stack, `worker` up, `make mail`) | `SEED OK`, 1 skipped (Simulated History), 0 warnings; `CONTENT OK`, `DEMO MODULES OK`, `OVERLAY OK`, `OVERLAY MODULES OK`, `SEED CHECK OK` (measured 2026-11-29) | ~14.5 min (858–873 s) |
+| `make seed SIMULATE=1` (as above; adds the simulated history as the last step) | `SEED OK`, 0 skipped, 0 warnings, `SIMULATION OK`; `check-simulation` green, a full `RESET=1` reproduces the hashes (measured 2026-11-29) | ~17 min (1024 s; the simulation 164 s) |
+| `make bdd` (dev mode, fresh seed, `make mail`, toolbox up) | 1415 passed / 0 failed / 19 skipped (15 `@spec-first`, 4 `@blocked-by-module`; measured 2026-11-29, the same on a seed with `SIMULATE=1`) | ~6.5 min |
+| `make bdd` (dev mode, fresh seed, `make mail`, `make dev AI_TOOLBOX_ENABLED=0`) | 1401 passed / 0 failed / 33 skipped (`@needs-toolbox` skipped; measured 2026-11-29) | ~6.5 min |
+| `make bdd TAGS=-@oneshot` (dev mode, run twice in a row on the database of a full run, `make mail`) | 1391 passed / 0 failed / 43 skipped, twice (measured 2026-11-29) | ~6 min each |
+| `make bdd TAGS=@crm` (dev mode, fresh seed, `make mail`; twice in a row on one database) | 79 passed / 0 failed / 1 skipped (`@blocked-by-module`), twice (measured 2026-11-29) | ~1 min |
+| `make bdd TAGS=@order-mail` (dev mode, fresh seed, `make mail`; twice in a row on one database; three scenarios are `@blocked-by-module`) | 9 passed / 0 failed / 3 skipped, twice (measured 2026-11-29) | ~8 s |
+| `make bdd TAGS=@stock-alerts` (dev mode, fresh seed, `make mail`; twice in a row on one database) | 13 passed, twice (measured 2026-11-29) | ~1 min 45 s |
+| `make bdd TAGS=@access` (dev mode, seed with the access users, after the full run; `TAGS=@access-security` alone as well) | 552 passed (`TAGS=@access-security` alone: 507 passed; measured 2026-11-29) | ~1 min 15 s |
+| `make bdd TAGS=@funnel` (fresh seed, toolbox up) | 9 passed (measured 2026-11-29) | ~6 s |
+| `make bdd TAGS=@toolbox-down` (fresh seed, toolbox up) | 1 passed (measured 2026-11-29, on the seed of the `@funnel` run, after it) | ~1 s |
+| `make bdd TAGS=@harness` (`make mail`) | 2 passed (measured 2026-11-29) | ~1 s |
+| `make mail-check` (`make mail`) | 32 HTML messages checked, 0 outside the allowlist (measured 2026-11-29) | ~5 s |
+| `make e2e` (frontends up, built for `sloik-pl`; `make mail`) | 44 passed / 9 failed / 2 skipped — the 9 are the AI Studio tests that need toolbox 0.5 (measured 2026-11-29) | ~6 min |
+| `make e2e E2E_ARGS="e2e/storefront e2e/mail"` (`make pwa`, `make mail`, fresh seed; the back-in-stock test needs the demo hook `30-stock-alerts.py`, `docs/e2e-shop.md` of the package) | 6 passed (measured 2026-11-29) | ~18 s |
+| `make e2e-funnel` (`make cms-dev`, after `make bdd TAGS=@funnel` on a fresh seed, `make mail`) | iPhone 14: 4 passed / 4 skipped · desktop: 8 passed (measured 2026-11-29) | ~45 s |
+| `make e2e E2E_ARGS="e2e/cms/ -k ai_studio"` (`make cms-dev`, fake toolbox; 9 failed on AI toolbox 0.2.1, `docs/e2e-ai-studio.md` of the package) | 25 passed / 9 failed / 2 skipped (measured 2026-11-29: lanes 3, media 3, product 2, profile 1 fail; seo and article skip) | ~5 min |
+| `make e2e-accept` (after `make e2e-funnel`, `make runner-init`, `make cms-dev CMS_LEADS_CHANNEL=<bdd_channel>`; `ACCEPT=leads-funnel` or a `leads-crm*` scenario) | not measured on this package (exit 0, `report.md` with no item under `## Blockers`) | ~15-40 min, ≤ `UX_CAP_USD` |
 | `make stranger-run RECIPE=shop TESTS_FROM=local BDD=1` (isolated stack) | TBD-MEASURE (`SEED OK`, `Smoke OK`, CMS 200, storefront 200, BDD) | TBD-MEASURE |
 | `make stranger-run RECIPE=catalog TESTS_FROM=local BDD=1` (isolated stack) | TBD-MEASURE (`SEED OK`, `Smoke OK`, CMS 200, storefront 200, BDD) | TBD-MEASURE |
 | `make stranger-run RECIPE=pim TESTS_FROM=local BDD=1` (isolated stack) | TBD-MEASURE (`SEED OK`, `Smoke OK`, CMS 200, storefront not started, BDD) | TBD-MEASURE |
 | `make stranger-run RECIPE=website TESTS_FROM=local BDD=1` (isolated stack) | TBD-MEASURE (`SEED OK`, `Smoke OK`, CMS 200, storefront not started, BDD) | TBD-MEASURE |
-| `make lookup-eval` (fresh seed, embed up) | TBD-MEASURE (pairs, P/R at 45 and 75, auto-linked, recall of both legs) | TBD-MEASURE |
+| `make lookup-eval` (fresh seed, embed up) | 240 pairs (positives = match) · P/R @45 = 1.00/0.98 · @75 = 1.00/0.47 · auto-linked true pairs 38/59, wrongly auto-linked 0 · recall@50 name-leg 0.99 · recall@20 image-leg 0.63 (SigLIP so400m; measured 2026-11-29 on one fresh seed, after `make bdd`) | ~11 s |
 | CMS clone: `npx playwright test` against a production build | not runnable on this package yet: the suite was written against another dataset's channel and products, which this package does not have | - |
 
 `@oneshot` is the package's single rule for "can this run twice on one database": a scenario that carries it consumes a
