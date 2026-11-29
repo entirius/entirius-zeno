@@ -23,8 +23,8 @@ No application code lives here — compose + Makefile + Dockerfile only.
 | `make mail-look` / `mail-check` | copy the newest GreenMail messages (`MAIL_LOOK_LIMIT`, 50) into an emptied Mailpit and print its URL; `mail-check` sends one sample of every `django_email` type in every language to its own mailbox and checks only that one (`MAIL_CHECK_SEND=0` = no samples, the newest messages of every mailbox), red when Mailpit's HTML check finds a feature some mail client does not support for a message whose subject matches `MAIL_CHECK_SUBJECT` (regex, default every message), unless `scripts/mail-check-allowlist.txt` names it with a reason |
 | `make toolbox-check` | AI toolbox (outside zeno, `AI_TOOLBOX_*` in `.env`) answers for the test channel and exposes only `fake` models; red on any real model; `AI_TOOLBOX_ENABLED=0` → reports disabled, exit 0 |
 | `make e2e-funnel` / `e2e-accept` | leads funnel e2e twice (`E2E_DEVICE="iPhone 14"`, then desktop); AI-tester acceptance run (ux-tester role, needs `make runner-init`; report in `.runner/accept/<ts>/`; `ACCEPT=leads-funnel`, `leads-crm` (phone), `leads-crm-desktop`, `leads-crm-admin`, `ai-studio`) |
-| `scripts/crm-walk-data.sh` | data for a walk through the CRM: fresh seed, one `@crm` run, six tasks for `manager`, send window open all day (`SEED=0` keeps the database); runs on the package's `bdd_channel` (`sloik-eu`; view it with `make cms-dev CMS_LEADS_CHANNEL=sloik-eu`), the tasks go to the seeded companies `Example Shop 2` to `4`; stops first when the toolbox is enabled but not answering, warns when it is disabled (no drafts for part A); the walk itself is `doc/howto-test-leads-crm.md` |
-| `make clone-tests` / `seed` / `bdd` | the selected test package (`TEST_PACKAGE`, default `entirius-test-package-1`, a directory under `repos/tests/`): clone it, seed the DB (needs the `worker` container up), behave suite (`TAGS=@tag`; `TAGS=-@oneshot` = the re-runnable part). `make seed` takes `DEMO_ONLY=1` (= `PACKAGE_LAYERS=demo`, no BDD overlay; default `demo,test-overlay`), `PACKAGE_LAYERS=<list>` and `SIMULATE=1` (18 months of simulated shop history as the last step) |
+| `scripts/crm-walk-data.sh` | data for a walk through the CRM: fresh seed, one `@crm` run, six tasks for `manager`, send window open all day (`SEED=0` keeps the database); runs on the package's `bdd_channel` (`sloik-eu`; start the CMS on it: `make cms-dev CMS_LEADS_CHANNEL=$(make -s dataset-role ROLE=bdd_channel)`), the tasks go to the seeded companies `Example Shop 2` to `4`; stops first when the toolbox is enabled but not answering, warns when it is disabled (no drafts for part A); the walk itself is `doc/howto-test-leads-crm.md` |
+| `make clone-tests` / `seed` / `bdd` | the selected test package (`TEST_PACKAGE`, default `entirius-test-package-1`, a directory under `repos/tests/`): clone it, seed the DB (needs the `worker` container up), behave suite (`TAGS=@tag`; `TAGS=-@oneshot` = the re-runnable part). `make seed` takes `DEMO_ONLY=1` (= `PACKAGE_LAYERS=demo`, no BDD overlay; default `demo,test-overlay`), `PACKAGE_LAYERS=<list>` and `SIMULATE=1` (18 months of simulated history as the last step: the shop, and phases `leads`, `consents`, `notifications`, `market`; package README § Simulated history) |
 | `make dataset-role ROLE=<role>` | prints one dataset role of the selected package (`ROLE=bdd_channel` = `sloik-eu`; a list is comma-joined); the scripts that need a channel (`crm-walk-data.sh`, `dev-runner/accept.sh`) read it this way, `CHANNEL=<idx>` overrides |
 | `make pwa` / `cms` / `frontends` | storefront (:3100) and admin CMS (:8180), each built from its GitHub repo |
 | `make cms-dev` | admin CMS served from `repos/pwa/entirius-pwa-cms` with hot reload |
@@ -91,10 +91,10 @@ Nothing below is measured on the Słoik Chwil package yet: `TBD-MEASURE` marks a
 | `make bdd TAGS=@harness` (`make mail`) | TBD-MEASURE | TBD-MEASURE |
 | `make mail-check` (`make mail`) | TBD-MEASURE (HTML messages checked, outside the allowlist) | TBD-MEASURE |
 | `make e2e` (frontends up, built for `sloik-pl`; `make mail`) | TBD-MEASURE | TBD-MEASURE |
-| `make e2e E2E_ARGS="e2e/storefront e2e/mail"` (`make pwa`, `make mail`, fresh seed; `test_stock_alert.py` skips while the demo layer defines no roles for it, `docs/e2e-shop.md` of the package) | TBD-MEASURE | TBD-MEASURE |
+| `make e2e E2E_ARGS="e2e/storefront e2e/mail"` (`make pwa`, `make mail`, fresh seed; the back-in-stock test needs the demo hook `30-stock-alerts.py`, `docs/e2e-shop.md` of the package) | TBD-MEASURE | TBD-MEASURE |
 | `make e2e-funnel` (`make cms-dev`, after `make bdd TAGS=@funnel` on a fresh seed, `make mail`) | TBD-MEASURE (iPhone 14, then desktop) | TBD-MEASURE |
-| `make e2e E2E_ARGS="e2e/cms/ -k ai_studio"` (`make cms-dev`, `TOOLBOX_URL=http://localhost:8310`, fake toolbox) | TBD-MEASURE | TBD-MEASURE |
-| `make e2e-accept` (after `make e2e-funnel`, `make runner-init`; `ACCEPT=leads-funnel` or a `leads-crm*` scenario) | TBD-MEASURE (exit 0, `report.md` with no item under `## Blockers`) | TBD-MEASURE |
+| `make e2e E2E_ARGS="e2e/cms/ -k ai_studio"` (`make cms-dev`, fake toolbox; 9 failed on AI toolbox 0.2.1, `docs/e2e-ai-studio.md` of the package) | TBD-MEASURE | TBD-MEASURE |
+| `make e2e-accept` (after `make e2e-funnel`, `make runner-init`, `make cms-dev CMS_LEADS_CHANNEL=<bdd_channel>`; `ACCEPT=leads-funnel` or a `leads-crm*` scenario) | TBD-MEASURE (exit 0, `report.md` with no item under `## Blockers`) | TBD-MEASURE |
 | `make stranger-run RECIPE=shop TESTS_FROM=local BDD=1` (isolated stack) | TBD-MEASURE (`SEED OK`, `Smoke OK`, CMS 200, storefront 200, BDD) | TBD-MEASURE |
 | `make stranger-run RECIPE=catalog TESTS_FROM=local BDD=1` (isolated stack) | TBD-MEASURE (`SEED OK`, `Smoke OK`, CMS 200, storefront 200, BDD) | TBD-MEASURE |
 | `make stranger-run RECIPE=pim TESTS_FROM=local BDD=1` (isolated stack) | TBD-MEASURE (`SEED OK`, `Smoke OK`, CMS 200, storefront not started, BDD) | TBD-MEASURE |
@@ -105,8 +105,8 @@ Nothing below is measured on the Słoik Chwil package yet: `TBD-MEASURE` marks a
 `@oneshot` is the package's single rule for "can this run twice on one database": a scenario that carries it consumes a
 seeded row (review, push, merge, accept, anonymise) and fails on a database a full run has used; everything else passes
 again. Members: the scenarios of `@lookup-oneshot`, `@leads-oneshot` (incl. the whole `@funnel`), `@communicator-oneshot`
-and `@toolbox-oneshot` (`@toolbox-down`), the review, push and re-queue scenarios of the suppliers features and the atlas
-merge and push. A full run needs a fresh `make seed`; `make bdd TAGS=-@oneshot` is the part that may be repeated (package
+and `@toolbox-oneshot` (`@toolbox-down`), the review, push and re-queue scenarios of the suppliers features, the atlas
+merge and push, and L-12 and L-14 of `leads_pipeline`. A full run needs a fresh `make seed`; `make bdd TAGS=-@oneshot` is the part that may be repeated (package
 `AGENTS.md` § One-shot scenarios). The lookup numbers are measured, never derived: re-measure after any change to scoring,
 fixtures or the embedding model, and keep the order `seed` → `bdd` → `lookup-eval` — the `@lookup-oneshot` scenario links one
 fixture pair, so an eval run after BDD skips it by design.
@@ -114,7 +114,9 @@ fixture pair, so an eval run after BDD skips it by design.
 ## Where errors hide
 
 - `make dev` exits 0 even when the service failed to start — truth is in `docker compose logs service`.
-- Seed names its failed phase at the end of output: `SEED FAILED (exit N) during: <step>`.
+- Seed names its failed phase at the end of output: `SEED FAILED (exit N) during: <step>`. Its checks print `SEED CHECK OK`,
+  `OVERLAY OK`, `OVERLAY MODULES OK`, `DEMO MODULES OK`, `CONTENT OK`; a difference is one `<NAME> MISMATCH …` line (`SEED CHECK`,
+  `OVERLAY`, `OVERLAY MODULES`, `DEMO MODULES`, `CONTENT`). A `skipped:` line is a named skip, counted in the `SEED OK` summary.
 - Right after a dev start the dashboard may report baked mode — venv still syncing; rerun `make dashboard`.
 
 ## Fix ownership
@@ -141,8 +143,8 @@ Zeno is the harness — most bugs found here are fixed elsewhere:
   the BDD edge data. The BDD suite needs both layers and stops on a demo-only seed. `SIMULATE=1` adds the simulated history.
 - Channels: the frontends serve the demo channel `sloik-pl` (`PWA_CHANNEL`); the BDD suite runs on `sloik-eu` (role
   `bdd_channel`) and the hidden `sloik-bdd`; the CRM panels of the CMS follow `CMS_LEADS_CHANNEL` (`sloik-firmy`, the demo CRM
-  of role `crm_channel`; the suite's CRM test data is on `sloik-eu`, so `crm-walk-data.sh` and `make e2e-accept` need
-  `make cms-dev CMS_LEADS_CHANNEL=sloik-eu`). The CMS e2e select their channel themselves (`select_cms_channel`, `E2E_CMS_CHANNEL`); the
+  of role `crm_channel`; the suite's CRM test data is on `sloik-eu`, so `crm-walk-data.sh` and `make e2e-accept ACCEPT=leads-*`
+  need `make cms-dev CMS_LEADS_CHANNEL=$(make -s dataset-role ROLE=bdd_channel)`, and `make cms-dev` alone takes you back). The CMS e2e select their channel themselves (`select_cms_channel`, `E2E_CMS_CHANNEL`); the
   storefront e2e use the one the storefront is built for. `ZENO_CHANNELS` in `docker/settings_local.py` lists every channel
   with a mail configuration and stock-alert links; a package with a channel not listed there needs it added.
 - The operator's `.env` beats the defaults of a new tree: a `.env` made from an older `.env.example` keeps its
@@ -168,7 +170,9 @@ Zeno is the harness — most bugs found here are fixed elsewhere:
 - The dev-mode workers run your mounts, but Celery has no autoreload — restart `worker` and
   `worker-bulk` after module changes that affect tasks.
 - Feed URLs pointing at the `fixtures` container need the SSRF escape hatches in
-  `docker/settings_local.py` (`SUPPLIER_BLOCK_PRIVATE_HOSTS` / `ATLAS_BLOCK_PRIVATE_HOSTS`).
+  `docker/settings_local.py` (`SUPPLIER_BLOCK_PRIVATE_HOSTS` / `ATLAS_BLOCK_PRIVATE_HOSTS`). The demo market's feeds are read from
+  `DEMO_FEEDS_BASE_URL` (a variable of the `make seed` environment, default the `fixtures` host); when the first feed does not answer,
+  the seed prints one `skipped: demo market (…)` line for the whole market and goes on.
 - Storefront config is baked at image build: a changed `SERVICE_PORT`, `PWA_CHANNEL`, `CHECKOUT_API_KEY` or any
   `PWA_*` (`PWA_LANGUAGES`, `PWA_DEFAULT_LANGUAGE`, `PWA_CURRENCIES`, `PWA_DEFAULT_CURRENCY`, `PWA_MENU_URL_KEYS`) needs
   `make pwa` again. The defaults are the Słoik Chwil demo shop; another package needs its own channel, checkout key
@@ -188,7 +192,9 @@ Zeno is the harness — most bugs found here are fixed elsewhere:
   `runserver 0.0.0.0:8300`), containers reach it as `host.docker.internal`.
 - The toolbox client `zeno-test` needs the tools `django_ai_completion`, `django_ai_translator` and `django_ai_tracker`
   and the translator fixture (toolbox `docs/deploy-notes.md`). Without them `make toolbox-check` stays green, but every
-  CMS page logs a 503 from `usage/month/` and the translation screens a 502, which fails the CMS e2e error collector.
+  CMS page logs a 503 from `usage/month/` and the translation screens a 502, which fails the CMS e2e error collector. `make e2e` passes `TOOLBOX_URL` (from `AI_TOOLBOX_BASE_URL`, `host.docker.internal` read as
+  `localhost`) to the AI Studio browser tests; on toolbox 0.2.1 nine of them fail (the fake provider answers text to a JSON schema,
+  no `/api/ai-media/`) and two skip (no `/api/ai-seo/`), `docs/e2e-ai-studio.md` of the package. Toolbox 0.5 is expected to pass them.
 - `make dev` leaves running containers alone when compose sees no change: after editing `docker/settings_local.py`
   run `docker restart` on service, worker, worker-bulk and beat, so the entrypoint copies the file again.
 - Enrichment runs go through a work queue: a run is planned into units (`enrichment.plan_task`), workers claim them
@@ -232,9 +238,8 @@ Zeno is the harness — most bugs found here are fixed elsewhere:
   recreated (`make dev` or `make up`), `make migrate` and `make pwa`; the old token stays until it is revoked.
 - The storefront's back-in-stock key is `STOCK_ALERTS_API_KEY` (`.env`, default in `docker-compose.yml`): the seed
   stores it as a `stock_alerts.subscribe` token (access imports only `AGREEMENTS_API_KEY` from settings) and `make pwa`
-  bakes it into the storefront. The package's hook stores the token for the suite channel (`bdd_channel`) only, not for
-  the demo channel `sloik-pl` the storefront serves, so the storefront's back-in-stock form is not wired on the demo shop
-  yet (`docs/e2e-shop.md` of the package). A changed value needs the service recreated (`make dev`), `make seed`
+  bakes it into the storefront. The package's demo hook `30-stock-alerts.py` pins the token to the demo channel `sloik-pl` the
+  storefront serves (`docs/e2e-shop.md` of the package); unset, it stores nothing and the storefront offers no form. A changed value needs the service recreated (`make dev`), `make seed`
   and `make pwa`. The `@stock-alerts` steps and the stock-alert e2e run the restock check in the service container
   (`make bdd` / `make e2e` pass `SERVICE_CONTAINER`); the alert links point at `STOREFRONT_BASE_URL` (the `PWA_PORT`)
   and the e-mail pictures at `EMAIL_MEDIA_BASE_URL` (the `SERVICE_PORT`). A storefront branch not on GitHub yet builds
