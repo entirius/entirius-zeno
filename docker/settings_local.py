@@ -249,6 +249,7 @@ CELERY_BEAT_SCHEDULE = {
     "leads-retry-analyses": {"task": "django_leads.retry_failed_analyses", "schedule": 600},
     "leads-anonymise-inactive": {"task": "django_leads.anonymise_inactive", "schedule": crontab(hour=4, minute=0)},
     "leads-rotate-unresponsive": {"task": "django_leads.rotate_unresponsive", "schedule": crontab(hour=5, minute=0)},
+    "leads-draft-waiting": {"task": "django_leads.draft_waiting", "schedule": crontab(minute=1)},
     "notifications-escalate": {"task": "django_notifications.escalate", "schedule": 60},
     # Tasks: one bell notification to the owner when a task comes due.
     "todo-remind-due": {"task": "django_todo.remind_due", "schedule": 900},
