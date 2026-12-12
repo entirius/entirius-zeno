@@ -73,15 +73,15 @@ No application code lives here — compose + Makefile + Dockerfile only.
 ## Green baselines
 
 Measured on the Słoik Chwil package (`entirius-test-package-1`, dev mode, modules on `develop`, AI toolbox 0.2.1 with fake
-models): the seed and `make bdd` @ d323adc with the platform 5.0.1 modules (service 5.0.1, matrix 5.1.2); the two `make e2e` rows @ fb8bc6a; `TAGS=-@oneshot`, `@crm` and `@order-mail` @ 9deaaa1; the
+models): the seed and `make bdd` @ 1351d04 on an image of service 5.1.0; the two `make e2e` rows @ fb8bc6a; `TAGS=-@oneshot`, `@crm` and `@order-mail` @ 9deaaa1; the
 other rows @ 2a03931 (before four scenarios that waited for module fixes were unblocked; a row says so where its number
 depends on them). Every number comes from a run, never from a calculation; re-measure after a change to the package.
 
 | Gate | Expected | Takes |
 |---|---|---|
-| `make seed` (fresh stack, `worker` up, `make mail`) | `SEED OK`, 1 skipped (Simulated History), 0 warnings; `CONTENT OK`, `DEMO MODULES OK`, `OVERLAY OK`, `OVERLAY MODULES OK`, `SEED CHECK OK` (measured 2026-11-29, again on d323adc with the 5.0.1 modules) | ~15 min (845–1006 s) |
+| `make seed` (fresh stack, `worker` up, `make mail`) | `SEED OK`, 1 skipped (Simulated History), 0 warnings; `CONTENT OK`, `DEMO MODULES OK`, `OVERLAY OK`, `OVERLAY MODULES OK`, `SEED CHECK OK` (measured 2026-12-12, service 5.1.0) | ~15 min (914–928 s) |
 | `make seed SIMULATE=1` (as above; adds the simulated history as the last step) | `SEED OK`, 0 skipped, 0 warnings, `SIMULATION OK`; `check-simulation` green, a full `RESET=1` reproduces the hashes (measured 2026-11-29) | ~17 min (1024 s; the simulation 164 s) |
-| `make bdd` (dev mode, fresh seed, `make mail`, toolbox up) | 1419 passed / 0 failed / 15 skipped (all `@spec-first`; measured 2026-11-29, again on d323adc with the 5.0.1 modules; a seed with `SIMULATE=1` gave the same result as a plain seed on 2a03931, 1415 / 0 / 19, not re-measured) | ~7 min |
+| `make bdd` (dev mode or a baked image, fresh seed, `make mail`, toolbox up) | 1440 passed / 0 failed / 15 skipped (all `@spec-first`; measured 2026-12-12, the same in dev mode and on the 5.1.0 image; a seed with `SIMULATE=1` gave the same result as a plain seed on 2a03931, 1415 / 0 / 19, not re-measured) | ~7 min |
 | `make bdd` (dev mode, fresh seed, `make mail`, `make dev AI_TOOLBOX_ENABLED=0`) | 1401 passed / 0 failed / 33 skipped (`@needs-toolbox` skipped; measured 2026-11-29 on 2a03931, with four scenarios still blocked: not re-measured since) | ~6.5 min |
 | `make bdd TAGS=-@oneshot` (dev mode, run twice in a row on the database of a full run, `make mail`) | 1395 passed / 0 failed / 39 skipped, twice (measured 2026-11-29) | ~6.5 min each |
 | `make bdd TAGS=@crm` (dev mode, fresh seed, `make mail`; twice in a row on one database) | 80 passed / 0 failed / 0 skipped, twice (measured 2026-11-29) | ~1 min |
@@ -97,7 +97,7 @@ depends on them). Every number comes from a run, never from a calculation; re-me
 | `make e2e-funnel` (`make cms-dev`, after `make bdd TAGS=@funnel` on a fresh seed, `make mail`) | iPhone 14: 4 passed / 4 skipped · desktop: 8 passed (measured 2026-11-29) | ~45 s |
 | `make e2e E2E_ARGS="e2e/cms/ -k ai_studio"` (`make cms-dev`, fake toolbox; 9 failed on AI toolbox 0.2.1, `docs/e2e-ai-studio.md` of the package) | 25 passed / 9 failed / 2 skipped (measured 2026-11-29: lanes 3, media 3, product 2, profile 1 fail; seo and article skip) | ~5 min |
 | `make e2e-accept` (after `make e2e-funnel`, `make runner-init`, `make cms-dev CMS_LEADS_CHANNEL=<bdd_channel>`; `ACCEPT=leads-funnel` or a `leads-crm*` scenario) | not measured on this package (exit 0, `report.md` with no item under `## Blockers`) | ~15-40 min, ≤ `UX_CAP_USD` |
-| `make stranger-run RECIPE=shop TESTS_FROM=local BDD=1` (isolated stack; `STRANGER_SERVICE_BRANCH=release/5.0.1`) | `SEED OK`; BDD 1405 passed / 0 failed / 29 skipped (the toolbox is off there: `@needs-toolbox` skips); service alone: `migrate` and `runserver` ok (measured 2026-11-29, service 5.0.1, package d323adc) | ~28 min (1683 s) |
+| `make stranger-run RECIPE=shop TESTS_FROM=local BDD=1` (isolated stack; `STRANGER_SERVICE_BRANCH=release/5.1.0`) | `SEED OK`; BDD 1426 passed / 0 failed / 29 skipped (the toolbox is off there: `@needs-toolbox` skips); service alone: `migrate` and `runserver` ok (measured 2026-12-12, service 5.1.0, package 1351d04) | ~31 min (1840 s) |
 | `make stranger-run RECIPE=catalog TESTS_FROM=local BDD=1` (isolated stack; `STRANGER_SERVICE_BRANCH=release/5.0.1`) | `SEED OK` (70 skipped, 0 warnings); BDD 856 passed / 0 failed / 578 skipped: matrix 5.1.2 creates `pg_trgm`, so search answers without django-lookup (on 5.0.0 the same run had 19 search scenarios red); service alone ok (measured 2026-11-29, service 5.0.1) | ~16 min (934 s) |
 | `make stranger-run RECIPE=pim TESTS_FROM=local BDD=1` (isolated stack; `STRANGER_SERVICE_BRANCH=v5.0.0`) | `SEED OK`; BDD 697 passed / 0 failed / 737 skipped; service alone ok (measured 2026-11-29, service 5.0.0) | ~14 min |
 | `make stranger-run RECIPE=website TESTS_FROM=local BDD=1` (isolated stack; `STRANGER_SERVICE_BRANCH=v5.0.0`) | `SEED OK` (98 skipped, 0 warnings); BDD 641 passed / 0 failed / 793 skipped: the recipe has no PIM channels (no `django_pim_csv`), so the package skips its PIM-channel files in the seed (`a90a95e`) and its `@needs-pim-channels` scenarios in BDD (`d323adc`); service alone ok (measured 2026-11-29, service 5.0.0) | ~8 min (479 s) |
