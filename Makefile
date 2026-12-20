@@ -1,4 +1,4 @@
-.PHONY: dataset-role resume hotfix-agent hotfix-once hotfix-status hotfix-stop cms-dev-s2 setup mail mail-look mail-check toolbox-check e2e-funnel e2e-accept lookup-eval runner-init runner-once runner-loop runner-status runner-stop runner-test runner-dry help init clone clone-repos clone-tests clone-docs refresh-repos build up up-infra dev link embed module-test down logs status shell health urls migrate test smoke seed bdd e2e pwa cms cms-dev frontends docs docs-alt docs-screens www check clean stranger-run schema schema-settings schema-admin schema-storefront schema-check recipe-check recipe-probe pr-inventory
+.PHONY: scale-catalog search-bench dataset-role resume hotfix-agent hotfix-once hotfix-status hotfix-stop cms-dev-s2 setup mail mail-look mail-check toolbox-check e2e-funnel e2e-accept lookup-eval runner-init runner-once runner-loop runner-status runner-stop runner-test runner-dry help init clone clone-repos clone-tests clone-docs refresh-repos build up up-infra dev link embed module-test down logs status shell health urls migrate test smoke seed bdd e2e pwa cms cms-dev frontends docs docs-alt docs-screens www check clean stranger-run schema schema-settings schema-admin schema-storefront schema-check recipe-check recipe-probe pr-inventory
 .DEFAULT_GOAL := help
 
 -include .env
@@ -25,11 +25,17 @@ else
 PACKAGE_LAYERS ?= demo,test-overlay
 endif
 DOCS_PATH ?= ./repos/docs
-DOCS_REPO = ssh://git@gitlab.lazelab.com:4227/entirius/entirius-docs.git
+# Git URLs of the private docs portal and marketing site repos: set in .env (see .env.example), no default.
+DOCS_REPO ?=
 WWW_PATH ?= ./repos/www
 WWW_BRANCH ?= master
-WWW_REPO = ssh://git@gitlab.lazelab.com:4227/entirius/entirius-react-www.git
+WWW_REPO ?=
 ZENO_PORT_OFFSET ?= 1000
+
+# $(call NEED_URL,VAR,clone-dir): stop with one line when the clone is missing and the URL variable VAR is empty.
+define NEED_URL
+test -d $(2)/.git || [ -n "$($(1))" ] || { echo "ERROR: $(1) is not set - put the repo URL in .env (see .env.example)"; exit 1; }
+endef
 
 help:  ## List targets
 	@grep -E '^[a-z0-9-]+:.*##' $(firstword $(MAKEFILE_LIST)) | awk -F':.*##' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -54,7 +60,7 @@ clone:  ## Clone the service under test into repos/services/ (dev mode prerequis
 	@test -d repos/services/$(SERVICE)/.git || \
 		git clone https://github.com/entirius/$(SERVICE).git repos/services/$(SERVICE)
 
-clone-repos:  ## Clone ALL entirius repos into repos/ groups; modules pinned to service uv.lock versions
+clone-repos:  ## Clone ALL entirius repos into repos/ groups at master (CLONE_REF=lock: modules at the service uv.lock versions; CLONE_REF=develop|<ref>)
 	@sh scripts/clone-repos.sh $(SERVICE)
 
 clone-tests:  ## Clone the selected test package (TEST_PACKAGE; data + BDD) into repos/tests/
@@ -92,12 +98,14 @@ up:  ## Start infra + service (code baked into the image)
 
 docs-alt:  ## Start a second docs portal from a feature branch: make docs-alt DOCS_ALT_BRANCH=<branch>
 	@test -n "$(DOCS_ALT_BRANCH)" || { echo "ERROR: DOCS_ALT_BRANCH is required (e.g. make docs-alt DOCS_ALT_BRANCH=rafaldev)"; exit 1; }
+	@$(call NEED_URL,DOCS_REPO,$(DOCS_PATH)/entirius-docs-$(DOCS_ALT_BRANCH))
 	@test -d $(DOCS_PATH)/entirius-docs-$(DOCS_ALT_BRANCH)/.git || \
 		git clone -b $(DOCS_ALT_BRANCH) $(DOCS_REPO) $(DOCS_PATH)/entirius-docs-$(DOCS_ALT_BRANCH)
 	@DOCS_ALT_BRANCH=$(DOCS_ALT_BRANCH) $(COMPOSE) $(PROFILES) --profile docs up -d --build docs-alt
 	@$(MAKE) --no-print-directory urls
 
 www:  ## Start the marketing site (Next.js, hot reload) from repos/www/entirius-react-www-$(WWW_BRANCH)
+	@$(call NEED_URL,WWW_REPO,$(WWW_PATH)/entirius-react-www-$(WWW_BRANCH))
 	@test -d $(WWW_PATH)/entirius-react-www-$(WWW_BRANCH)/.git || \
 		git clone -b $(WWW_BRANCH) $(WWW_REPO) $(WWW_PATH)/entirius-react-www-$(WWW_BRANCH)
 	@WWW_BRANCH=$(WWW_BRANCH) $(COMPOSE) $(PROFILES) --profile www up -d --build www
@@ -150,6 +158,18 @@ link:  ## Re-link mounted module repos in service AND workers without restarting
 embed:  ## Start the embedding service (profile embed; EMBED_GPU=0 for CPU) — first start downloads the model
 	@$(EMBED_COMPOSE) $(PROFILES) --profile embed up -d embed
 	@$(MAKE) --no-print-directory urls
+
+# A PIM channel shaped like a large production catalogue, and the timing of the CMS product search on it. Both
+# scripts live in the test package (devtools/) and run in the service container: in dev mode the mounted PIM clone.
+PERF_ENV = $(foreach v,$(filter SCALE_% BENCH_%,$(.VARIABLES)),-e $(v)=$($(v)))
+
+scale-catalog:  ## Build the scale channel `sloik-scale` (8000 products, 14 languages, ~1.7 GB text; SCALE_PRODUCTS=…, SCALE_RESET=1, SCALE_PRODUCTS=0 SCALE_RESET=1 = remove)
+	@$(COMPOSE) $(PROFILES) exec -T $(PERF_ENV) service python manage.py shell \
+		< $(TESTS_PATH)/$(TEST_PACKAGE)/devtools/scale_catalog.py
+
+search-bench:  ## Time the admin product search on the scale channel (BENCH_TERMS=a,b, BENCH_RUNS=2, BENCH_EXPLAIN=0)
+	@$(COMPOSE) $(PROFILES) exec -T $(PERF_ENV) service python manage.py shell \
+		< $(TESTS_PATH)/$(TEST_PACKAGE)/devtools/search_bench.py
 
 # Runs the module's own suite with the service venv (dev mode: repos/django/ is mounted at
 # /entirius/django). -p no:cacheprovider: container is root, the repo is a bind mount.
@@ -306,7 +326,8 @@ docs-screens:  ## CMS screenshots for the docs how-tos (GUIDE=<name>; DOCS_SCREE
 	npx playwright test -c tests/docs/playwright.docs.config.js \
 		$(if $(GUIDE),tests/docs/guides/$(GUIDE).spec.js,--grep-invert @self-test)
 
-clone-docs:  ## Clone the documentation portal (private GitLab) into repos/docs/
+clone-docs:  ## Clone the documentation portal (private repo, DOCS_REPO from .env) into repos/docs/
+	@$(call NEED_URL,DOCS_REPO,$(DOCS_PATH)/entirius-docs)
 	@test -d $(DOCS_PATH)/entirius-docs/.git || git clone $(DOCS_REPO) $(DOCS_PATH)/entirius-docs
 
 docs: clone-docs  ## Start the docs portal from repos/docs/entirius-docs (hot reload)
@@ -385,12 +406,17 @@ e2e-accept:  ## AI-tester acceptance run of the funnel (ux-tester role)
 	@bash scripts/dev-runner/accept.sh
 
 # --- dev-runner (scripts/dev-runner): executes todo/<topic>/dev-plans one plan per tick ---
-PLANS ?= todo/product-lookup-dedup/dev-plans
+# PLANS=<dir> has no default: every target that reads it stops without it.
+define NEED_PLANS
+test -n "$(PLANS)" || { echo "ERROR: PLANS=<dir> is required (a dev-plans folder, e.g. PLANS=todo/<topic>/dev-plans)"; exit 1; }
+endef
 
-runner-once:  ## One runner tick on PLANS (default: lookup dev-plans)
+runner-once:  ## One runner tick on PLANS=<dir> (required)
+	@$(call NEED_PLANS)
 	@scripts/dev-runner/runner.sh --once --plans $(PLANS)
 
 runner-dry:  ## Dry run: pick the next plan, change nothing
+	@$(call NEED_PLANS)
 	@scripts/dev-runner/runner.sh --once --dry-run --plans $(PLANS)
 
 runner-test:  ## Runner mock suite (zero tokens)
@@ -400,9 +426,11 @@ runner-init:  ## Create role profiles ~/.claude-runner/{coder,reviewer,triage,ux
 	@scripts/dev-runner/init.sh
 
 runner-loop:  ## Tick every minute until scripts/dev-runner/STOP exists (sleep inhibited; STREAM=2 for a second loop)
+	@$(call NEED_PLANS)
 	@scripts/dev-runner/loop.sh $(PLANS)
 
 runner-status:  ## Plans table, journal tail, today's spend
+	@$(call NEED_PLANS)
 	@scripts/dev-runner/status.sh $(PLANS)
 
 runner-stop:  ## Stop the runner after the current tick

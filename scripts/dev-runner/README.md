@@ -20,7 +20,7 @@ pick plan (first in-dev = stale claim, else lowest to-dev with DEPENDS ready)
 | `make runner-init` | profiles `~/.claude-runner/{coder,reviewer,triage,ux-tester}` (plugins core+backend+pwa / core, updated to the marketplace version); global rules copied into each profile, on-demand rules into `.runner/rules-on-demand/`; idempotent — rerun after every entirius-code release |
 | `make runner-test` | mock suite (zero tokens) — must be green before any live call |
 | `make runner-dry PLANS=…` | which plan would run; changes nothing |
-| `make runner-once PLANS=…` | one tick (default `PLANS=todo/product-lookup-dedup/dev-plans`) |
+| `make runner-once PLANS=…` | one tick; `PLANS` has no default, every target that reads it stops without it |
 | `make runner-loop PLANS=…` | tick every minute (`LOOP_SLEEP`, default 60 s) under `systemd-inhibit`; ends when `STOP` exists |
 | `make runner-status PLANS=…` | plans table, journal tail, today's spend |
 | `make runner-stop` | `touch scripts/dev-runner/STOP` (the runner never removes it) |

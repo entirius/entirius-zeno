@@ -22,7 +22,7 @@ a Makefile, Dockerfiles and scripts. Interface: `make` (`make help` lists every 
 | `make toolbox-check` | the AI toolbox answers and exposes only `fake` models (disabled = exit 0) |
 | `make pwa` / `cms` / `frontends` / `cms-dev` | storefront (:3100) and admin CMS (:8180) built from GitHub; `cms-dev` = the CMS from the local clone, hot reload |
 | `make embed` / `lookup-eval` | image-embedding service (:8097) for lookup; its precision/recall gate |
-| `make docs` / `www` | docs portal (:4421) and marketing site (:3200) from their private clones |
+| `make docs` / `www` | docs portal (:4421) and marketing site (:3200) from their private clones (URLs `DOCS_REPO`, `WWW_REPO` in `.env`) |
 | `make schema` / `schema-check` | public OpenAPI specs into `build/openapi/`; diff against the docs clone |
 | `make recipe-check` / `recipe-probe` / `stranger-run` | validate a recipe; boot its app set read-only; first run from zero on an isolated second stack |
 | `make urls` / `dashboard` / `status` / `logs` / `shell` | live ports and URLs; the Zeno Suite page; debugging |
