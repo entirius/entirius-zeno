@@ -13,7 +13,7 @@ with hot reload, toolbox check, seed). By hand:
 ```bash
 make clone          # service under test -> repos/services/
 make clone-tests    # test package — bind-mounted into the stack
-make clone-repos    # or: every module repo, pinned to the service uv.lock versions
+make clone-repos    # or: every module repo at master (CLONE_REF=lock: the service uv.lock versions)
 make build          # service image — dev mode mounts the clones over it
 make dev            # containers with repos/ bind-mounted — Django reloads on save
 ```

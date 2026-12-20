@@ -9,6 +9,7 @@ repos/
 
 # Claude Code local
 .claude/settings.local.json
+CLAUDE.local.md
 
 # IDE / OS
 .idea/

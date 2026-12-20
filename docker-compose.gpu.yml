@@ -1,6 +1,6 @@
 # GPU variant of the embed service — layered by `make embed` when EMBED_GPU=1.
 # Compose cannot gate a `deploy` block by env var, hence a separate file.
-# Requires the GPU to be visible to Docker through CDI (/etc/cdi/nvidia.yaml — see AGENTS.md gotchas).
+# Requires the GPU to be visible to Docker through CDI (/etc/cdi/nvidia.yaml — see doc/gotchas.md, Lookup and embeddings).
 
 services:
   embed:
