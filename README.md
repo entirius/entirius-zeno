@@ -85,7 +85,7 @@ The harness runs the backend service with the test package's demo data, and the 
 
 ```bash
 make clone clone-tests  # the service under test and the test package into repos/
-make clone-repos        # every platform repo, modules pinned to the service lock
+make clone-repos        # every platform repo at master (CLONE_REF=lock: modules at the service lock)
 make build              # the service image (dev mode mounts the clones over it)
 make dev                # the stack with repos/ mounted: Django reloads on save
 make link               # link module clones added while the stack runs

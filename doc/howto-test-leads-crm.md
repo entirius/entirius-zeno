@@ -13,7 +13,8 @@ Testing the platform in general: [howto-test.md](howto-test.md). Dev mode and co
 
 Do it in this order and do not skip ahead:
 
-1. Read this file whole, then `AGENTS.md` (Commands, Green baselines, Where errors hide, Gotchas).
+1. Read this file whole, then `AGENTS.md`, [baselines.md](baselines.md) and [gotchas.md](gotchas.md) (Where errors
+   hide, Channels, Mail, AI toolbox, CRM and leads).
 2. Stand the stack up ([Setup](#setup)) and run the checks at its end. Do not start the walk on a red check.
 3. Tell the tester what changed ([What changed](#what-changed)) in a few sentences per area, in their language.
 4. Walk the [Scenario](#scenario) part by part. For every step say what to do and what should happen, wait for the
@@ -51,7 +52,7 @@ Checks, all must hold before the walk:
 | Check | Expected |
 |---|---|
 | `make health` | `All services OK` |
-| `scripts/crm-walk-data.sh` | `SEED OK`, the `@crm` summary line without a failure (80 passed / 0 failed / 0 skipped, `AGENTS.md` § Green baselines), six `201`, `All services OK` |
+| `scripts/crm-walk-data.sh` | `SEED OK`, the `@crm` summary line without a failure (80 passed / 0 failed / 0 skipped, [baselines.md](baselines.md)), six `201`, `All services OK` |
 | CMS at http://localhost:8180/crm as `manager` / `manager123` | Today with the tasks the script created under "Due now" (five when the six tasks fall as the walk below describes) |
 | `grep -H __version__ repos/django/entirius-django-{leads,communicator,todo,notifications}/src/*/__init__.py` | leads 0.5.0, communicator 0.5.0, todo 0.1.0, notifications 0.3.0 |
 
@@ -310,4 +311,4 @@ Not findings of this round:
 2. Module releases: communicator, leads, todo (first release, PyPI publisher to set up), notifications; then the
    CMS; then the service lock. Procedure: the platform release procedure of the internal standards.
 3. The first real configuration on a service: mailboxes, legal footer, sequences, templates.
-4. Re-measure the baselines of `AGENTS.md` after the fixes of this round.
+4. Re-measure the baselines ([baselines.md](baselines.md)) after the fixes of this round.
