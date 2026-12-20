@@ -133,7 +133,7 @@ entirius-zeno/
 | `make setup` | One command to a seeded stack (`DEV=1`, `SEED=0`, `EMBED=1`) |
 | `make init` | Create `.env` from template + `repos/` layout |
 | `make clone` | Clone the service under test into `repos/services/` (https) |
-| `make clone-repos` | Clone all entirius repos into `repos/` groups (modules at service-locked versions; needs `gh`) |
+| `make clone-repos` | Clone all entirius repos into `repos/` groups at `master` (`CLONE_REF=lock`: modules at the service lock versions; needs `gh`) |
 | `make build` | Build the service image (`BUILD_ARGS` passed to `docker compose build`) |
 | `make up` | Start infra + service, worker, beat (baked image) |
 | `make up-infra` | Start infrastructure only |
